@@ -26,6 +26,14 @@ Inspect Ada’s report, the ledger and the service observations. Choose a handof
 - **Who can authorize the restart?** The exception handler counts distinct eligible votes. Once enough people approve, the tool gateway checks current policy before allowing the adapter to run. An on-call engineer can follow those decisions separately from the refund. [Exception handler](packages/core/src/company.ts) · [Tool gateway](packages/core/src/gateway.ts)
 - **What can the next shift verify?** The browser shows saved trials. After installing dependencies, run `npx vitest run test/billing-observations.test.ts` to reproduce them in fresh in-memory companies and check votes, execution events and the refund record. The audit verifier checks the sequence of recorded events. Operators still need fresh service observations to establish recovery. [Reproduction test](test/billing-observations.test.ts) · [Audit verifier](packages/core/src/audit.ts)
 
+## Lean verification
+
+The policy engine uses a Lean-generated table for its default proposal decision. The proof covers all six risk levels, both sides of the agent's risk limit and the explicit-approval flag. In this fallback, risk levels 4 and 5, an exceeded limit or an explicit approval request always require review. Only levels 0 and 1 can automatically allow a proposal. [Proof and generator](formal/RiskLadder.lean) · [Policy engine](packages/core/src/policy.ts)
+
+The exception handler separately counts eligible owner identities. Each eligible owner has one vote even when represented by several roster entries or identifiers. Older pending votes are resolved against the current roster. The operator directory determines which identities represent different people. The Lean result covers the fallback decision. Explicit policy-rule precedence, quorum persistence and execution-time checks are exercised in TypeScript. [Exception handler](packages/core/src/company.ts) · [Quorum tests](test/governance-r3.test.ts)
+
+With Elan installed, run `npm run verify:lean` from the repository root. CI uses the version in `lean-toolchain` to check the proofs and compare the generated runtime table byte for byte. After a policy change, run `lean --run formal/RiskLadder.lean --write` and review the table diff.
+
 ## Quick start
 
 ```bash

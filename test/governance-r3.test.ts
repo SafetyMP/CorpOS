@@ -41,6 +41,8 @@ describe("r3 firm governance", () => {
     expect(first.quorumPending).toBe(true);
     const still = (await company.db.select().from(exceptions).where(eq(exceptions.id, exId)))[0];
     expect(still?.state).toBe("pending");
+    const repeatedOwner = await decideException(company, exId, "approved", "agent_support");
+    expect(repeatedOwner).toMatchObject({ quorumPending: true, votes: 1 });
     const second = await decideException(company, exId, "approved", "bob@corpos.local");
     expect(second.quorumPending).toBeFalsy();
     expect(second.executed || second.resumed).toBeTruthy();
