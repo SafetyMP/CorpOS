@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { openDb, type Db } from "./db.js";
 import { AuditLog } from "./audit.js";
 import { PolicyEngine } from "./policy.js";
@@ -389,8 +389,16 @@ function holdsQuorumRole(agent: { role: string; approverRoles: string }, role: s
   return agent.role === role || approverLabels(agent.approverRoles).includes(role);
 }
 
-function voterIs(agent: { id: string; owner: string; principal: string }, by: string): boolean {
-  return agent.id === by || agent.owner === by || agent.principal === by;
+type RosterEntry = { id: string; owner: string; principal: string };
+type QuorumVote = { by: string; at: string; owner?: string };
+
+function votingOwner(roster: RosterEntry[], by: string): string | undefined {
+  const owners = new Set(
+    roster
+      .filter((agent) => agent.id === by || agent.owner === by || agent.principal === by)
+      .map((agent) => agent.owner),
+  );
+  return owners.size === 1 ? [...owners][0] : undefined;
 }
 
 export async function decideException(
@@ -413,47 +421,74 @@ export async function decideException(
 
   const quorum = company.policy.getQuorumConfig(ex.riskLevel);
   if (decision === "approved" && quorum) {
-    const roster = (await company.db.select().from(agents)).filter(
-      (agent) => agent.active === 1 && holdsQuorumRole(agent, quorum.role),
-    );
-    if (roster.length < quorum.m || roster.length < quorum.n) {
-      await company.audit.append("exception.quorum_pool", {
-        exceptionId,
-        role: quorum.role,
-        pool: roster.length,
-        need: quorum.n,
-        of: quorum.m,
-      });
-      return { quorumPending: true, votes: 0 };
-    }
-    const voter = roster.find((agent) => voterIs(agent, by));
-    const votes = JSON.parse(ex.votesJson || "[]") as Array<{ by: string; at: string }>;
-    if (!voter) {
-      await company.audit.append("exception.quorum_rejected_voter", {
-        exceptionId,
-        by,
-        role: quorum.role,
-        votes: votes.length,
-        need: quorum.n,
-      });
-      return { quorumPending: true, votes: votes.length };
-    }
-    if (!votes.some((v) => v.by === by)) {
-      votes.push({ by, at: now() });
-    }
-    await company.db
-      .update(exceptions)
-      .set({ votesJson: JSON.stringify(votes) })
-      .where(eq(exceptions.id, exceptionId));
-    if (votes.length < quorum.n) {
-      await company.audit.append("exception.quorum_vote", {
-        exceptionId,
-        by,
-        votes: votes.length,
-        need: quorum.n,
-        of: quorum.m,
-      });
-      return { quorumPending: true, votes: votes.length };
+    let expectedVotes = ex.votesJson;
+    for (;;) {
+      const roster = (await company.db.select().from(agents)).filter(
+        (agent) => agent.active === 1 && holdsQuorumRole(agent, quorum.role),
+      );
+      const eligibleOwners = new Set(roster.map((agent) => agent.owner).filter(Boolean));
+      if (eligibleOwners.size < quorum.m || eligibleOwners.size < quorum.n) {
+        await company.audit.append("exception.quorum_pool", {
+          exceptionId,
+          role: quorum.role,
+          pool: eligibleOwners.size,
+          need: quorum.n,
+          of: quorum.m,
+        });
+        return { quorumPending: true, votes: 0 };
+      }
+      const owner = votingOwner(roster, by);
+      const stored: QuorumVote[] = JSON.parse(expectedVotes || "[]");
+      const byOwner = new Map<string, QuorumVote>();
+      for (const vote of stored) {
+        // Older records carry only the caller-supplied identifier.
+        const key = vote.owner ?? votingOwner(roster, vote.by);
+        if (key && eligibleOwners.has(key) && !byOwner.has(key)) {
+          byOwner.set(key, { ...vote, owner: key });
+        }
+      }
+      if (!owner) {
+        await company.audit.append("exception.quorum_rejected_voter", {
+          exceptionId,
+          by,
+          role: quorum.role,
+          votes: byOwner.size,
+          need: quorum.n,
+        });
+        return { quorumPending: true, votes: byOwner.size };
+      }
+      if (!byOwner.has(owner)) byOwner.set(owner, { by, at: now(), owner });
+      const persisted = await company.db
+        .update(exceptions)
+        .set({ votesJson: JSON.stringify([...byOwner.values()]) })
+        .where(
+          and(
+            eq(exceptions.id, exceptionId),
+            eq(exceptions.state, "pending"),
+            eq(exceptions.votesJson, expectedVotes),
+          ),
+        )
+        .returning({ id: exceptions.id });
+      if (!persisted.length) {
+        const [latest] = await company.db
+          .select()
+          .from(exceptions)
+          .where(eq(exceptions.id, exceptionId));
+        if (!latest || latest.state !== "pending") return {};
+        expectedVotes = latest.votesJson;
+        continue;
+      }
+      if (byOwner.size < quorum.n) {
+        await company.audit.append("exception.quorum_vote", {
+          exceptionId,
+          by,
+          votes: byOwner.size,
+          need: quorum.n,
+          of: quorum.m,
+        });
+        return { quorumPending: true, votes: byOwner.size };
+      }
+      break;
     }
   }
 
@@ -465,7 +500,12 @@ export async function decideException(
   if (decision === "rejected" && dissentReason) {
     patch.dissentReason = dissentReason;
   }
-  await company.db.update(exceptions).set(patch).where(eq(exceptions.id, exceptionId));
+  const settled = await company.db
+    .update(exceptions)
+    .set(patch)
+    .where(and(eq(exceptions.id, exceptionId), eq(exceptions.state, "pending")))
+    .returning({ id: exceptions.id });
+  if (!settled.length) return {};
   if (decision === "approved") await company.trust.recordAccept(ex.agentId);
   else await company.trust.recordReject(ex.agentId);
   const decisionId = newId("dec");

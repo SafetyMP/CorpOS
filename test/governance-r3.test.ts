@@ -41,12 +41,58 @@ describe("r3 firm governance", () => {
     expect(first.quorumPending).toBe(true);
     const still = (await company.db.select().from(exceptions).where(eq(exceptions.id, exId)))[0];
     expect(still?.state).toBe("pending");
+    const repeatedOwner = await decideException(company, exId, "approved", "agent_support");
+    expect(repeatedOwner).toMatchObject({ quorumPending: true, votes: 1 });
     const second = await decideException(company, exId, "approved", "bob@corpos.local");
     expect(second.quorumPending).toBeFalsy();
     expect(second.executed || second.resumed).toBeTruthy();
     const done = (await company.db.select().from(exceptions).where(eq(exceptions.id, exId)))[0];
     expect(done?.state).toBe("approved");
     company.close();
+  });
+
+  it("preserves distinct concurrent votes on a pending legacy record", async () => {
+    const company = await createCompany({ dbPath: ":memory:" });
+    try {
+      company.policy.setQuorumForRisk(4, { n: 3, m: 3, role: "approver" });
+      const at = new Date().toISOString();
+      await company.db.insert(exceptions).values({
+        id: "legacy_quorum",
+        tenantId: "default",
+        contractId: "c",
+        taskId: "t",
+        agentId: "agent_ops",
+        tool: "ops.restart_service",
+        argsJson: "{}",
+        reason: "owner normalization",
+        riskLevel: 4,
+        state: "pending",
+        ttlAt: new Date(Date.now() + 60_000).toISOString(),
+        createdAt: at,
+        votesJson: JSON.stringify([
+          { by: "agent_support", at },
+          { by: "alice@corpos.local", at },
+        ]),
+      });
+      const results = await Promise.all([
+        decideException(company, "legacy_quorum", "approved", "bob@corpos.local"),
+        decideException(company, "legacy_quorum", "approved", "carol@corpos.local"),
+      ]);
+      expect(results.filter((result) => result.quorumPending)).toHaveLength(1);
+      const [record] = await company.db
+        .select()
+        .from(exceptions)
+        .where(eq(exceptions.id, "legacy_quorum"));
+      expect(record?.state).toBe("approved");
+      const votes = JSON.parse(record!.votesJson) as { owner: string }[];
+      expect(votes.map((vote) => vote.owner).sort()).toEqual([
+        "alice@corpos.local",
+        "bob@corpos.local",
+        "carol@corpos.local",
+      ]);
+    } finally {
+      company.close();
+    }
   });
 
   it("ignores a voter outside the quorum role and refuses a pool smaller than M", async () => {

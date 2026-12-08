@@ -1,3 +1,4 @@
+import { riskLadder } from "./risk-ladder.generated.js";
 import type { Db } from "./db.js";
 import type { Effect, PolicyDecision, PolicyRule, RiskLevel, Tool, ToolContext } from "./types.js";
 import { agents, controlState, deliberationEntries, departments, exceptions } from "./schema.js";
@@ -17,11 +18,9 @@ export function globMatch(pattern: string, name: string): boolean {
 }
 
 function ladderEffect(risk: RiskLevel, maxAuto: number, requiresApproval?: boolean): Effect {
-  if (requiresApproval || risk >= 4) return "approve";
-  if (risk >= 3) return risk <= maxAuto ? "draft" : "approve";
-  if (risk === 2) return risk <= maxAuto ? "draft" : "approve";
-  if (risk <= maxAuto) return "allow";
-  return "approve";
+  const withinLimit = risk <= maxAuto;
+  const column = (requiresApproval ? 2 : 0) + (withinLimit ? 1 : 0);
+  return riskLadder[risk]?.[column] ?? "approve";
 }
 
 const DEFAULT_TOOL_ALLOWLIST = [
