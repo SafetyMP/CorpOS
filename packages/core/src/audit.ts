@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { asc, desc, eq } from "drizzle-orm";
+import { availableAuditPosition, nextAuditPosition } from "./audit-append.generated.js";
+import { asc, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "./db.js";
 import { auditChain } from "./schema.js";
 import { newId } from "./id.js";
@@ -21,24 +22,30 @@ export class AuditLog {
   constructor(private db: Db) {}
 
   async append(eventType: string, payload: unknown): Promise<{ seq: number; entryHash: string }> {
-    const last = (
-      await this.db.select().from(auditChain).orderBy(desc(auditChain.seq)).limit(1)
-    )[0];
-    const prevHash = last?.entryHash ?? "genesis";
-    const seq = (last?.seq ?? 0) + 1;
-    const ts = now();
-    const body = { eventType, payload, seq, ts };
-    const entryHash = hashEntry(prevHash, body);
-    await this.db.insert(auditChain).values({
-      id: newId("aud"),
-      seq,
-      prevHash,
-      entryHash,
-      eventType,
-      payloadJson: JSON.stringify(payload),
-      createdAt: ts,
-    });
-    return { seq, entryHash };
+    const payloadJson = JSON.stringify(payload);
+    const id = newId("aud");
+    for (;;) {
+      const [last] = await this.db
+        .select({ seq: auditChain.seq, hash: auditChain.entryHash })
+        .from(auditChain)
+        .orderBy(desc(auditChain.seq))
+        .limit(1);
+      const prevHash = last?.hash ?? "genesis";
+      const seq = nextAuditPosition(last?.seq ?? 0);
+      const ts = now();
+      const entryHash = hashEntry(prevHash, {
+        eventType,
+        payload: JSON.parse(payloadJson),
+        seq,
+        ts,
+      });
+      const saved = await this.db.run(sql`
+        INSERT INTO audit_chain (id, seq, prev_hash, entry_hash, event_type, payload_json, created_at)
+        SELECT ${id}, ${seq}, ${prevHash}, ${entryHash}, ${eventType}, ${payloadJson}, ${ts}
+        WHERE ${availableAuditPosition(seq)}
+      `);
+      if (saved.rowsAffected === 1) return { seq, entryHash };
+    }
   }
 
   async head(): Promise<string> {
@@ -51,7 +58,11 @@ export class AuditLog {
   async verify(): Promise<{ ok: boolean; error?: string }> {
     const rows = await this.db.select().from(auditChain).orderBy(asc(auditChain.seq));
     let prev = "genesis";
+    let position = 0;
     for (const row of rows) {
+      position = nextAuditPosition(position);
+      if (row.seq !== position)
+        return { ok: false, error: `expected seq ${position}, found ${row.seq}` };
       if (row.prevHash !== prev) return { ok: false, error: `prevHash break at seq ${row.seq}` };
       const recomputed = hashEntry(prev, {
         eventType: row.eventType,
