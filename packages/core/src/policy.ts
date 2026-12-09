@@ -1,3 +1,4 @@
+import { expiredState, expiryCondition } from "./exception-expiry.generated.js";
 import { riskLadder } from "./risk-ladder.generated.js";
 import type { Db } from "./db.js";
 import type { Effect, PolicyDecision, PolicyRule, RiskLevel, Tool, ToolContext } from "./types.js";
@@ -250,18 +251,17 @@ export class PolicyEngine {
   }
 
   async expireTtl(): Promise<{ count: number; expiredIds: string[] }> {
-    const pending = (await this.db.select().from(exceptions)).filter((e) => e.state === "pending");
-    const expiredIds: string[] = [];
-    const t = now();
-    for (const e of pending) {
-      if (e.ttlAt < t) {
-        await this.db
-          .update(exceptions)
-          .set({ state: "rejected", decidedAt: t, decidedBy: "ttl", dissentReason: "TTL expired" })
-          .where(eq(exceptions.id, e.id));
-        expiredIds.push(e.id);
-      }
-    }
-    return { count: expiredIds.length, expiredIds };
+    const sweepTime = now();
+    const expired = await this.db
+      .update(exceptions)
+      .set({
+        state: expiredState,
+        decidedAt: sweepTime,
+        decidedBy: "ttl",
+        dissentReason: "TTL expired",
+      })
+      .where(expiryCondition(sweepTime))
+      .returning({ id: exceptions.id });
+    return { count: expired.length, expiredIds: expired.map((row) => row.id) };
   }
 }

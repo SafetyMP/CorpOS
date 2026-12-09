@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import type { InArgs, InStatement } from "@libsql/client";
+import { describe, expect, it, vi } from "vitest";
 import {
   appealException,
   auditChain,
@@ -237,6 +238,74 @@ describe("r3 firm governance", () => {
         .where(eq(transparencyRecords.kind, "exception.appealed")),
     ).toHaveLength(1);
     company.close();
+  });
+
+  it("does not expire a competing approval or an exception exactly at the sweep deadline", async () => {
+    const company = await createCompany({ dbPath: ":memory:" });
+    try {
+      const instant = "2026-01-02T00:00:00.000Z";
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(instant));
+      const row = {
+        tenantId: "default",
+        contractId: "c",
+        taskId: "t",
+        agentId: "agent_finance",
+        tool: "billing.issue_refund",
+        argsJson: "{}",
+        reason: "expiry fixture",
+        riskLevel: 1,
+        state: "pending",
+        createdAt: "2026-01-01T00:00:00.000Z",
+      };
+      const past = "2026-01-01T23:59:59.999Z";
+      await company.db.insert(exceptions).values([
+        { ...row, id: "reviewed", ttlAt: past },
+        { ...row, id: "expired", ttlAt: past },
+        { ...row, id: "at_deadline", ttlAt: instant },
+      ]);
+
+      // Commit the real decision immediately before the sweep's first SQLite write.
+      // All statements, including the intercepted write, use the same real database.
+      const execute = company.client.execute.bind(company.client);
+      let reviewPending = true;
+      vi.spyOn(company.client, "execute").mockImplementation(
+        async (stmt: InStatement, args?: InArgs) => {
+          const sql = typeof stmt === "string" ? stmt : stmt.sql;
+          if (reviewPending && /^update "exceptions"/i.test(sql)) {
+            reviewPending = false;
+            await decideException(company, "reviewed", "approved", "fixture-reviewer");
+          }
+          return typeof stmt === "string" ? execute(stmt, args) : execute(stmt);
+        },
+      );
+
+      expect(await expireExceptionTtl(company)).toBe(1);
+      expect(reviewPending).toBe(false);
+      const records = await company.db.select().from(exceptions);
+      expect(records.find((r) => r.id === "reviewed")).toMatchObject({
+        state: "approved",
+        decidedBy: "fixture-reviewer",
+      });
+      expect(records.find((r) => r.id === "expired")).toMatchObject({
+        state: "rejected",
+        decidedBy: "ttl",
+      });
+      expect(records.find((r) => r.id === "at_deadline")).toMatchObject({
+        state: "pending",
+        decidedBy: null,
+      });
+      expect(await expireExceptionTtl(company)).toBe(0);
+      const expirations = await company.db
+        .select()
+        .from(deliberationEntries)
+        .where(eq(deliberationEntries.kind, "ttl_expire"));
+      expect(expirations.map((e) => e.exceptionId)).toEqual(["expired"]);
+    } finally {
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+      company.close();
+    }
   });
 
   it("TTL expireTtl fail-closes pending exceptions", async () => {
