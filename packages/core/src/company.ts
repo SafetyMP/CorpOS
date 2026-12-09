@@ -1,3 +1,4 @@
+import { appealTransition } from "./appeal.generated.js";
 import { and, eq } from "drizzle-orm";
 import { openDb, type Db } from "./db.js";
 import { AuditLog } from "./audit.js";
@@ -575,21 +576,32 @@ export async function appealException(
   by: string,
   reason: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const ex = (await company.db.select().from(exceptions).where(eq(exceptions.id, exceptionId)))[0];
-  if (!ex) return { ok: false, error: "not found" };
-  if (ex.state !== "rejected") return { ok: false, error: "only rejected/TTL exceptions appeal" };
-  if (ex.appealUsed) return { ok: false, error: "appeal already used" };
-  await company.db
+  const { from, to } = appealTransition;
+  const reopened = await company.db
     .update(exceptions)
     .set({
-      state: "pending",
-      appealUsed: 1,
+      ...to,
       appealedAt: now(),
       decidedAt: null,
       decidedBy: null,
       dissentReason: null,
     })
-    .where(eq(exceptions.id, exceptionId));
+    .where(
+      and(
+        eq(exceptions.id, exceptionId),
+        eq(exceptions.state, from.state),
+        eq(exceptions.appealUsed, from.appealUsed),
+      ),
+    )
+    .returning({ id: exceptions.id });
+  if (reopened.length === 0) {
+    const [ex] = await company.db.select().from(exceptions).where(eq(exceptions.id, exceptionId));
+    if (!ex) return { ok: false, error: "not found" };
+    if (ex.state !== from.state) {
+      return { ok: false, error: "only rejected/TTL exceptions appeal" };
+    }
+    return { ok: false, error: "appeal already used" };
+  }
   await appendDeliberation(company, exceptionId, "appeal", by, reason);
   await company.audit.append("exception.appealed", { exceptionId, by, reason });
   await recordTransparency(company, {
