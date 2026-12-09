@@ -209,10 +209,33 @@ describe("r3 firm governance", () => {
     const out = await company.orchestrator.enqueueAndRun("task_a");
     const exId = out.awaitingExceptionId!;
     await decideException(company, exId, "rejected", "op", "no");
-    const ok = await appealException(company, exId, "owner@corpos.local", "escalate");
-    expect(ok.ok).toBe(true);
+    const attempts = await Promise.all([
+      appealException(company, exId, "owner@corpos.local", "escalate"),
+      appealException(company, exId, "backup@corpos.local", "also escalate"),
+    ]);
+    expect(attempts.filter((attempt) => attempt.ok)).toHaveLength(1);
+    const [reopened] = await company.db.select().from(exceptions).where(eq(exceptions.id, exId));
+    expect(reopened).toMatchObject({ state: "pending", appealUsed: 1, decidedAt: null });
+    await decideException(company, exId, "rejected", "reviewer", "uphold");
     const again = await appealException(company, exId, "owner@corpos.local", "again");
-    expect(again.ok).toBe(false);
+    expect(again).toEqual({ ok: false, error: "appeal already used" });
+    const appeals = await company.db
+      .select()
+      .from(deliberationEntries)
+      .where(eq(deliberationEntries.kind, "appeal"));
+    expect(appeals).toHaveLength(1);
+    expect(
+      await company.db
+        .select()
+        .from(auditChain)
+        .where(eq(auditChain.eventType, "exception.appealed")),
+    ).toHaveLength(1);
+    expect(
+      await company.db
+        .select()
+        .from(transparencyRecords)
+        .where(eq(transparencyRecords.kind, "exception.appealed")),
+    ).toHaveLength(1);
     company.close();
   });
 
