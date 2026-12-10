@@ -24,6 +24,11 @@ jobs:
         run: |
           corepack npm ci --include=dev
           corepack npm run build -w @corpos/console -- --base ./
+      - name: Verify the static case and shift note in Chromium
+        run: |
+          corepack npm exec -- playwright install --with-deps chromium --only-shell
+          node scripts/check-billing-case.mjs
+          node scripts/check-shift-handoff.mjs
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

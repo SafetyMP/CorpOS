@@ -1,6 +1,8 @@
+import { useState } from "preact/hooks";
 import { workspaceLink, type CaseProps } from "./case-selection";
 import { MandateReplay } from "./MandateReplay";
 import { BillingObservations } from "./BillingObservations";
+import { ShiftHandoff } from "./ShiftHandoff";
 
 const decisions = {
   hold: {
@@ -227,6 +229,11 @@ function Pilot({ selection, change }: CaseProps) {
 }
 
 export function BillingCase({ selection, change }: CaseProps) {
+  const [shiftOpen, setShiftOpen] = useState(false);
+  function openShift() {
+    setShiftOpen(true);
+    requestAnimationFrame(() => document.getElementById("shift-handoff-title")?.focus());
+  }
   const opened =
     selection.opened === "yes" ||
     selection.stage !== "ops" ||
@@ -264,7 +271,7 @@ export function BillingCase({ selection, change }: CaseProps) {
         <main>
           <header class="case-header shift-header">
             <div>
-              <p class="case-kicker">Billing operations · Fictional company day</p>
+              <p class="case-kicker">Shift change · Fictional company day</p>
               <h1>One credit. Three teams.</h1>
               <p>
                 Your company sells software subscriptions and runs billing for every account on one
@@ -272,10 +279,13 @@ export function BillingCase({ selection, change }: CaseProps) {
                 statement still shows the charge.
               </p>
               <p>
-                You lead the platform team. Support wants an answer for Ada. Finance can see the
-                company ledger. The on-call engineer can see whether other accounts are having
-                trouble. Each has only part of the story.
+                You lead the incoming shift. The outgoing team has a restart receipt and a settled
+                ledger entry, but no current billing reading or confirmation that Ada saw the
+                credit. Assign both follow-ups before anyone repeats a change.
               </p>
+              <button type="button" class="case-vote" onClick={openShift}>
+                Read the outgoing shift note
+              </button>
             </div>
             <figure class="ownership-map">
               <figcaption>Where a billing question travels</figcaption>
@@ -295,6 +305,7 @@ export function BillingCase({ selection, change }: CaseProps) {
               </ol>
             </figure>
           </header>
+          {shiftOpen && <ShiftHandoff />}
           <section class="case-block case-brief">
             <h2>Where the handoff breaks down</h2>
             <p>
@@ -303,36 +314,40 @@ export function BillingCase({ selection, change }: CaseProps) {
               signature for every routine transfer also takes time away from the people who handle
               exceptions.
             </p>
-            <figure class="framework-map" aria-labelledby="framework-title">
-              <figcaption id="framework-title">How CorpOS governs work across teams</figcaption>
-              <ol>
-                <li>
-                  <b>Work contract</b>
-                  <strong>Who owes the next step?</strong>
-                  <p>
-                    Each handoff names the sender, the receiving team and the work it owes. The next
-                    team can pick up Ada’s case without reconstructing the request from tickets.
-                  </p>
-                </li>
-                <li>
-                  <b>Delegation policy</b>
-                  <strong>Who has authority to act?</strong>
-                  <p>
-                    CorpOS checks each proposed tool call against the agent’s authority. Routine
-                    work can proceed within its limits. Requests that need judgment go to an
-                    eligible reviewer.
-                  </p>
-                </li>
-                <li>
-                  <b>Execution and receipts</b>
-                  <strong>What actually happened?</strong>
-                  <p>
-                    Before an approved change runs, the gateway rechecks the current rules. Its
-                    records let the next shift see whether an action waited, was blocked or ran.
-                  </p>
-                </li>
-              </ol>
-            </figure>
+            <details>
+              <summary>How the case reached shift change</summary>
+              <figure class="framework-map" aria-labelledby="framework-title">
+                <figcaption id="framework-title">How CorpOS governs work across teams</figcaption>
+                <ol>
+                  <li>
+                    <b>Work contract</b>
+                    <strong>Who owes the next step?</strong>
+                    <p>
+                      Each handoff names the sender, the receiving team and the work it owes. The
+                      next team can pick up Ada’s case without reconstructing the request from
+                      tickets.
+                    </p>
+                  </li>
+                  <li>
+                    <b>Delegation policy</b>
+                    <strong>Who has authority to act?</strong>
+                    <p>
+                      CorpOS checks each proposed tool call against the agent’s authority. Routine
+                      work can proceed within its limits. Requests that need judgment go to an
+                      eligible reviewer.
+                    </p>
+                  </li>
+                  <li>
+                    <b>Execution and receipts</b>
+                    <strong>What actually happened?</strong>
+                    <p>
+                      Before an approved change runs, the gateway rechecks the current rules. Its
+                      records let the next shift see whether an action waited, was blocked or ran.
+                    </p>
+                  </li>
+                </ol>
+              </figure>
+            </details>
             <button type="button" class="case-vote case-open" onClick={openFile}>
               {opened ? "Return to Ada’s file" : "Open Ada’s case file"}
             </button>

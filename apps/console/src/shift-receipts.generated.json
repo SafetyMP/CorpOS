@@ -1,0 +1,17 @@
+{
+  "queued": {
+    "review": "pending",
+    "adapter": "unobserved",
+    "votes": 1
+  },
+  "stopped": {
+    "review": "approved",
+    "adapter": "no-success-reported",
+    "votes": 2
+  },
+  "ran": {
+    "review": "approved",
+    "adapter": "reported-success",
+    "votes": 2
+  }
+}
