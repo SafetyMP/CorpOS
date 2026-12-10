@@ -20,6 +20,8 @@ Inspect Ada’s report, the ledger and the service observations. Choose a handof
 
 **Would the handoff pay for a pilot?** The platform engineering lead can compare the ticket queue, a payment-and-health checklist and a 30-day shadow pilot. Time comparable cases and have the receiving shift identify the owner and disposition of each proposed restart. Keep execution with the existing team during the pilot. [Pilot worksheet](apps/console/src/BillingCase.tsx)
 
+**At shift change:** Try the [handoff exercise](docs/SHIFT-HANDOFF.md) in Ada’s case file. Check what the saved simulator trial supports, then see who owns the service and credit questions. The downloadable note keeps approval, action result, health, and posting distinct.
+
 ### Trace Ada’s handoff through the simulator
 
 - **Who owes the next step?** The company-day script opens a work contract and passes tasks between Support, Finance and Operations. The case pairs those handoffs with the customer’s report, a ledger entry and service samples. A ledger entry alone cannot establish when the credit appears on Ada’s statement. [Company-day script](packages/core/src/company-day.ts) · [Case observations](apps/console/src/billing-observations.ts)

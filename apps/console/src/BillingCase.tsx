@@ -1,6 +1,7 @@
 import { workspaceLink, type CaseProps } from "./case-selection";
 import { MandateReplay } from "./MandateReplay";
 import { BillingObservations } from "./BillingObservations";
+import { ShiftHandoff } from "./ShiftHandoff";
 
 const decisions = {
   hold: {
@@ -429,6 +430,7 @@ export function BillingCase({ selection, change }: CaseProps) {
                   </>
                 )}
               </section>
+              <ShiftHandoff />
               {decision && (
                 <>
                   <MandateReplay selection={selection} change={change} />

@@ -17,3 +17,4 @@ export * from "./otel.js";
 export * from "./orchestrator.js";
 export * from "./events.js";
 export * from "./elicitation.js";
+export * from "./shift-handoff.js";

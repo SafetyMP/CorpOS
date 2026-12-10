@@ -24,7 +24,7 @@
   "packageManager": "npm@11.17.0",
   "scripts": {
     "verify:overrides": "node scripts/check-policy-overrides.mjs",
-    "verify:lean": "lean -DwarningAsError=true --run formal/RiskLadder.lean && lean -DwarningAsError=true --run formal/Appeal.lean && lean -DwarningAsError=true --run formal/ExceptionExpiry.lean && lean -DwarningAsError=true --run formal/AuditAppend.lean",
+    "verify:lean": "lean -DwarningAsError=true --run formal/RiskLadder.lean && lean -DwarningAsError=true --run formal/Appeal.lean && lean -DwarningAsError=true --run formal/ExceptionExpiry.lean && lean -DwarningAsError=true --run formal/AuditAppend.lean && lean -DwarningAsError=true --run formal/ShiftHandoff.lean",
     "build": "npm run build -w @corpos/core && npm run build -w @corpos/mcp-knowledge && npm run build -w @corpos/api && npm run build -w @corpos/console",
     "typecheck": "npm run typecheck -w @corpos/core && npm run typecheck -w @corpos/mcp-knowledge && npm run typecheck -w @corpos/api && npm run typecheck -w @corpos/console",
     "dev": "npm run dev -w @corpos/api",

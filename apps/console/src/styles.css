@@ -1351,3 +1351,37 @@ ul {
     padding: 0 0 0 0.75rem;
   }
 }
+
+.shift-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem;
+  margin-block: 1rem;
+}
+.shift-controls label {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.shift-controls select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  background: var(--case-panel);
+  color: var(--case-ink);
+  border: 1px solid var(--case-control);
+  border-radius: 0.2rem;
+  padding: 0.4rem;
+  font: inherit;
+}
+.shift-note {
+  display: grid;
+  gap: 0.3rem;
+}
+.shift-note dt {
+  font-weight: 650;
+}
+.shift-note dd {
+  margin: 0 0 0.5rem;
+}
