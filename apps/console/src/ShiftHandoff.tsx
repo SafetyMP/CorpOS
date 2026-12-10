@@ -79,7 +79,8 @@ export function ShiftHandoff() {
       `Service: ${handoff.service.owner} — ${service}`,
       `Illustrative credit evidence: ${paymentLabels[payment]}`,
       `Credit: ${handoff.credit.owner} — ${credit}`,
-      "This note does not authorize a retry, resolve an incident, or assert what caused any change in health.",
+      "Do not retry the restart or issue another refund on this evidence.",
+      "This note does not authorize a change, resolve an incident, or assert what caused any change in health.",
       "",
     ].join("\n");
     const url = URL.createObjectURL(new Blob([note], { type: "text/plain" }));
@@ -93,7 +94,9 @@ export function ShiftHandoff() {
   return (
     <section id="shift-handoff" class="case-block" aria-labelledby="shift-handoff-title">
       <p class="case-kicker">Shift change · Simulation only</p>
-      <h2 id="shift-handoff-title">What should the next shift do?</h2>
+      <h2 id="shift-handoff-title" tabIndex={-1}>
+        What should the next shift do?
+      </h2>
       <p>
         It is time to hand over. The restart may have run, but that does not tell you whether
         billing recovered or Ada saw her credit. Give each open question a next step and an owner.
@@ -160,9 +163,20 @@ export function ShiftHandoff() {
         evidence are examples you select, not measurements produced by that simulator. A healthy
         reading is not a root-cause or closure claim.
       </p>
+      <p>
+        <strong>Do not retry the restart or issue another refund on this evidence.</strong>
+      </p>
       <button type="button" class="case-vote" onClick={download}>
         Download shift note
       </button>
+      <details>
+        <summary>Compare with the current incident ticket</summary>
+        <p>
+          Give both shifts the same receipts and readings in a structured ticket. Compare ownerless
+          follow-ups, premature closure, duplicate actions, and time to an accepted handoff. Keep
+          the ticket if it preserves both obligations with less work.
+        </p>
+      </details>
     </section>
   );
 }

@@ -17,17 +17,20 @@ try {
   });
   const address = server.httpServer.address();
   assert.ok(address && typeof address === "object");
+  const site = `http://127.0.0.1:${address.port}`;
   for (const width of [1280, 375]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors = [];
     const liveRequests = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("request", (request) => {
-      if (request.method() !== "GET" || new URL(request.url()).pathname.startsWith("/api/"))
+      const url = new URL(request.url());
+      if (url.origin !== site || request.method() !== "GET" || url.pathname.startsWith("/api/"))
         liveRequests.push(request.url());
     });
-    await page.goto(`http://127.0.0.1:${address.port}`);
-    await page.getByRole("button", { name: "Open Ada’s case file" }).click();
+    await page.goto(site);
+    await page.getByRole("button", { name: "Read the outgoing shift note" }).press("Enter");
+    assert.equal(await page.locator(".observation-desk").count(), 0);
     const handoff = page.getByRole("region", { name: "What should the next shift do?" });
     await handoff.waitFor({ timeout: 5000 });
     await handoff.getByLabel("Saved restart trial").selectOption("queued");
@@ -59,6 +62,7 @@ try {
     await handoff.getByRole("button", { name: "Download shift note" }).click();
     const updated = await readFile(await (await nextDownload).path(), "utf8");
     assert.match(updated, /Service: Billing on-call — Get a current billing service reading/);
+    assert.match(updated, /Do not retry the restart or issue another refund on this evidence/);
     assert.doesNotMatch(updated, /Keep billing under observation/);
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
