@@ -11,6 +11,7 @@ import {
   decideException,
   departments,
   exceptions,
+  mcpKnowledgeSearch,
   runCompanyDay,
   tasks,
 } from "@corpos/core";
@@ -313,6 +314,12 @@ describe("company day", () => {
 
     allowed.company.close();
     capped.company.close();
+  });
+
+  it("finds the packaged knowledge server without a command override", async () => {
+    const result = await mcpKnowledgeSearch("refund");
+    expect(result.ok).toBe(true);
+    expect(result.note).toContain("Refunds under $100");
   });
 
   it("knowledge path via real MCP subprocess", async () => {

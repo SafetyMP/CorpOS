@@ -12,7 +12,7 @@
     "preact": "^10.26.9"
   },
   "devDependencies": {
-    "@preact/preset-vite": "^2.10.2",
+    "@prefresh/vite": "^2.4.12",
     "typescript": "^5.8.3",
     "vite": "^6.3.5"
   }

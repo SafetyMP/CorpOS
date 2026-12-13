@@ -27,16 +27,20 @@ case "$stack" in
   yarn)    command -v yarn    >/dev/null 2>&1 && yarn install --frozen-lockfile ;;
   bun)     command -v bun     >/dev/null 2>&1 && bun install --frozen-lockfile ;;
   npm)
-    if [ -f package-lock.json ]; then
-      command -v npm >/dev/null 2>&1 && npm ci
-    else
-      command -v npm >/dev/null 2>&1 && npm install
-    fi ;;
+    test -f package-lock.json || { echo "[setup] missing package-lock.json" >&2; exit 1; }
+    test "$(corepack npm config get strict-allow-scripts)" = true || {
+      echo "[setup] npm strict-allow-scripts must be enabled" >&2
+      exit 1
+    }
+    corepack npm ci ;;
   uv)      command -v uv      >/dev/null 2>&1 && uv sync --frozen ;;
   poetry)  command -v poetry  >/dev/null 2>&1 && poetry install --no-root ;;
-  pip)     command -v pip     >/dev/null 2>&1 && pip install -r requirements.txt ;;
+  pip)
+    # Bind pip to the worktree's active interpreter. Build isolation would
+    # otherwise fetch build-time requirements outside the hashed lock.
+    python3 -m pip install --require-hashes --no-build-isolation -r requirements.txt ;;
   go)      command -v go      >/dev/null 2>&1 && go mod download ;;
-  cargo)   command -v cargo   >/dev/null 2>&1 && cargo fetch ;;
+  cargo)   command -v cargo   >/dev/null 2>&1 && cargo fetch --locked ;;
   none)    echo "[setup] no dependency manifest detected" ;;
 esac
 
