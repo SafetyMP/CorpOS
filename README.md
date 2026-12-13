@@ -26,6 +26,8 @@ The exercise uses fictional identities. No sign-in, API access or model key is n
 
 [Try 288 synthetic histories](https://safetymp.github.io/CorpOS/#approval-check). A ticket that trusts the opening roster approves 120 restarts that CorpOS would keep pending. Select **Ignore stop** to find 36 approvals that agree but produce a different execution outcome. Download the challenges to compare a proposed rule offline, then [replay one disagreement](docs/guides/approval-replay.md#compare-another-rule) in the simulator. No live service or model is required.
 
+Choose **Ignore stop** and **Download handoff**. A platform engineer can see why the proposed rule ran B018 while CorpOS stopped it, then [check the report locally](docs/guides/approval-replay.md#hand-one-result-to-the-next-engineer). The report preserves the other rule’s submitted result. The local replay runs only the CorpOS simulation.
+
 ### Trace Ada’s handoff through the simulator
 
 Should Support trace the payment or ask Operations to restart billing?

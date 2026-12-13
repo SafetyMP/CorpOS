@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { preview } from "vite";
 import { challengeCsv, compareApprovals } from "../packages/core/src/approval-comparison.js";
+import { readHandoff } from "../packages/core/src/approval-handoff.js";
 import { checkRegression } from "./replay-approval.js";
 
 const server = await preview({
@@ -92,6 +93,17 @@ try {
       await page.getByText(label, { exact: true }).click();
       return readFile(await (await pending).path(), "utf8");
     };
+    // Inspect each generated link and exercise the download itself on B018.
+    // This avoids Chromium's per-page burst limit during a rapid sequence.
+    const handoffLink = async () => {
+      const link = page.getByRole("link", { name: "Download handoff" });
+      const href = await link.getAttribute("href");
+      const prefix = "data:application/json;charset=utf-8,";
+      assert.ok(href && href.startsWith(prefix));
+      const report = readHandoff(decodeURIComponent(href.slice(prefix.length)));
+      assert.equal(await link.getAttribute("download"), "corpos-handoff-" + report.id + ".json");
+      return report;
+    };
     assert.equal(await save("Download challenges"), challengeCsv());
     for (const [run, count] of [
       ["Ticket owners", 168],
@@ -105,7 +117,23 @@ try {
       const result = compareApprovals(await save("Download test CSV"));
       assert.equal(result.counts.match, count);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      const report = await handoffLink();
+      assert.deepEqual(report.candidate, {
+        source: "example",
+        example: run,
+        observed: result.rows.find((r) => r.id === report.id)?.observed,
+      });
+      const selector = page.getByRole("combobox", { name: "History" });
+      assert.equal(await selector.inputValue(), report.id);
       if (run === "Ignore stop") {
+        if (width < 860) {
+          await page.getByRole("button", { name: "See handoff" }).click();
+          assert.equal(await page.evaluate(() => document.activeElement?.id), "handoff-review");
+        }
+        assert.equal(report.id, "B018");
+        assert.deepEqual(readHandoff(await save("Download handoff")), report);
+        assert.equal(report.owner, "Platform engineer");
+        assert.equal(report.result, "missedStop");
         const item = await checkRegression(JSON.parse(await save("Download this regression")));
         assert.equal(item.full.expected.core, "stopped");
         assert.equal(item.full.input.stop, true);
@@ -121,7 +149,16 @@ try {
             fullPage: true,
           });
         await page.getByRole("button", { name: "Next example" }).click();
+        assert.equal(await selector.inputValue(), "B004");
         assert.match(await example.innerText(), /B004/);
+        await selector.selectOption("B049");
+        const missing = await handoffLink();
+        assert.equal(missing.result, "missing");
+        assert.equal(missing.id, "B049");
+        await selector.selectOption("B001");
+        const matching = await handoffLink();
+        assert.equal(matching.result, "match");
+        assert.equal(matching.id, "B001");
       }
     }
     await page.getByRole("link", { name: "Approval replay", exact: true }).click();

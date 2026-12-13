@@ -68,6 +68,29 @@ node --import tsx scripts/replay-approval.ts reference.json
 
 The replay file contains **only the CorpOS reference**, even if a row is missing or unknown. Keep the original CSV, the comparison JSON and your test setup to reproduce the other rule. Always use the **full** history. Any reduced case describes a split among the three built-in approval rules. It can omit the execution stop that caused your discrepancy.
 
+### Hand one result to the next engineer
+
+Choose **Ignore stop** in the [comparison](https://safetymp.github.io/CorpOS/#approval-check). The first difference is **B018**. Both owners qualify and the stop is on. The example reports a run. The reference predicts a stop. Choose **Download handoff** to give the platform engineer both results, the full synthetic history, the vote owners, the finding and a next step in one JSON file. No live operation is available from the file.
+
+Use **History** to choose any row, including a match. In **Partial run**, compare B002 with B049. B002 arrived without a usable result. B049 never appeared. In either case the test owner needs evidence before the duty lead can draw a conclusion. **Next example** cycles through differences and gaps.
+
+From the repository root after [setup](../../README.md#quick-start), check the downloaded file with the local simulator. Keep live providers disabled.
+
+```sh
+node --import tsx scripts/compare-approvals.ts --check-handoff ~/Downloads/corpos-handoff-B018.json
+```
+
+For a CSV from your own isolated test, generate a handoff and ask a second reviewer to compare the selected result with that CSV.
+
+```sh
+node --import tsx scripts/compare-approvals.ts --handoff B018 observations.csv ticket-v3 > B018.json
+node --import tsx scripts/compare-approvals.ts --check-handoff B018.json observations.csv
+```
+
+- The last argument to `--handoff` is an optional rule revision label of 1–64 ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit. Omission records `null`. Keep labels free of secrets and identifying details.
+- The checker expects the original formatted JSON, at most 32 KiB. It reconstructs the history, checks the finding and reruns CorpOS in memory. For a built-in example it also checks the proposed result against the example generator. A supplied CSV must agree about the selected observation, including omission.
+- Exit 0 means the handoff was consistent, even when it records a missed stop. Exit 1 means the file or replay failed verification. Use the full CSV comparison for rollout decisions. The field `candidateRerun` stays false. Only the proposed rule's owner can confirm which revision ran or reproduce that run. Keep the original observations and settings. A consistent report cannot establish their authenticity.
+
 ### Generate your own observations
 
 Export the challenge CSV from the browser or run this command locally.
