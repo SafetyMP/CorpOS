@@ -1,6 +1,6 @@
-# Governance crosswalk (July 2026)
+# Governance crosswalk
 
-Pedagogical mapping only — **not** a certification claim.
+This educational mapping describes the simulation. It provides no certification.
 
 ## NIST AI RMF
 
@@ -22,17 +22,11 @@ Pedagogical mapping only — **not** a certification claim.
 | **G5** decision transparency | Implemented |
 | **G6** appeal / escalation | Implemented |
 
-## Firm governance labels (G1–G6)
-
-| Label | Status in this reference |
-| --- | --- |
-| **G1** membership / agent `active` | Implemented |
-| **G4** dissent on reject | Implemented |
-| G2 / G3 / G5 / G6 | Pedagogical targets in thesis / ADR-20; not fully coded as firm hooks |
+The [governance tests](../../test/governance-r3.test.ts) exercise deliberation entries, quorum, transparency records and single-use appeals. The [company implementation](../../packages/core/src/company.ts) records exception state.
 
 ## OWASP Top 10 for Agentic Applications 2026
 
-See Governor `/api/governance` and `scripts/harness/adversarial-run.mjs` ASI cells.
+See the Governor endpoint `/api/governance` and the [local scenario checks](../../scripts/harness/adversarial-run.mjs).
 
 ## Related standards
 
