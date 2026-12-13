@@ -30,6 +30,10 @@ try {
     });
     await page.goto(site);
     await page.getByRole("heading", { name: "Two votes. How many people?" }).waitFor();
+    const brief = await page.locator('[data-case-opening="corp"]').innerText();
+    assert.match(brief, /\$49 charge.*every customer.*duty lead/s);
+    const preset = page.getByRole("button", { name: "Two owners", exact: true });
+    assert.ok(await preset.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight));
     const outcomes = async (expected: string[]) => {
       assert.deepEqual(
         await page

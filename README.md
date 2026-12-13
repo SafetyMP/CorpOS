@@ -1,6 +1,8 @@
 # CorpOS
 
-CorpOS lets a platform team test an approval rule against a simulated company day. Replay a billing restart across two votes. Change the roster, try two labels for the same person or stop execution after approval. Compare each outcome with the ticket and save a repeatable test.
+**Can one disputed charge justify a restart for every customer?** Ada still sees a $49 charge even though the ledger shows a credit. Operations has two votes on a ticket to restart the shared billing service. As duty lead, decide whether those votes still authorize the restart after a shift change.
+
+CorpOS lets a platform team test an approval rule against a simulated company day. Compare **Two owners** with **Shift change** in the replay. Watch which votes still count, then save a disagreement between the ticket and the simulator as a repeatable test.
 
 [Replay the votes](https://safetymp.github.io/CorpOS/#approval) · [Open Ada’s case](https://safetymp.github.io/CorpOS/#case) · [Quick start](#quick-start) · [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md)
 
@@ -20,9 +22,9 @@ CorpOS lets a platform team test an approval rule against a simulated company da
 
 The exercise uses fictional identities. No sign-in, API access or model key is needed.
 
-Ada’s statement still shows a $49 charge. The refund ledger shows a credit. Should Support trace the payment or ask Operations to restart a service shared by every customer?
-
 ### Trace Ada’s handoff through the simulator
+
+Should Support trace the payment or ask Operations to restart billing?
 
 1. [Inspect the case file](https://safetymp.github.io/CorpOS/#case) and choose a handoff.
 2. [Trace the decision](https://safetymp.github.io/CorpOS/#guide) through the approval votes and the gateway’s final policy check.
