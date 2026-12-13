@@ -48,19 +48,18 @@ def main() -> int:
     if not why and command:
         why = find_reason(command)
     if why:
-        log_event("shell", {"decision": "deny", "reason": why, "command": command[:500]}, context=payload)
+        log_event("shell", "deny", context=payload)
         deny(
             user_message=f"Blocked by guard-shell: {why}",
             agent_message=(
                 f"A local safety hook blocked this command: {why}\n"
-                f"Command: {command}\n"
                 "If this is genuinely intended, ask the user to run it manually, "
                 "or use a safer, scoped equivalent."
             ),
         )
         return 0
     if command:
-        log_event("shell", {"decision": "allow", "command": command[:500]}, context=payload)
+        log_event("shell", "allow", context=payload)
     allow()
     return 0
 

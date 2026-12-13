@@ -9,6 +9,7 @@ detection logic here so a single corpus can test every consumer.
 from __future__ import annotations
 
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -21,10 +22,6 @@ CURSOR_HOME = os.path.expanduser("~/.cursor")
 LOG_DIR = os.environ.get("CURSOR_HOOK_LOG_DIR", os.path.join(CURSOR_HOME, "logs"))
 MEMORY_DIR = os.path.join(CURSOR_HOME, "memory")
 _TRACE_ID = os.environ.get("CURSOR_TRACE_ID") or uuid.uuid4().hex
-
-
-_TRACE_ID = os.environ.get("CURSOR_TRACE_ID") or uuid.uuid4().hex
-_HOOK_CONTEXT: dict[str, Any] | None = None
 
 
 def resolve_workspace_root(
@@ -70,14 +67,6 @@ def _repo_profile_at(root: Path) -> dict[str, Any] | None:
         return None
 
 
-def _repo_profile_name_for(root: str) -> str | None:
-    try:
-        prof = _repo_profile_at(Path(root))
-        return prof.get("profile") if prof else None
-    except Exception:  # noqa: BLE001
-        return None
-
-
 def read_repo_profile(workspace_root: str | None = None) -> dict[str, Any] | None:
     """Best-effort read of .harness/profile.yaml from a workspace root."""
     root = workspace_root or resolve_workspace_root()
@@ -86,27 +75,37 @@ def read_repo_profile(workspace_root: str | None = None) -> dict[str, Any] | Non
 
 def log_event(
     event: str,
-    data: dict[str, Any],
+    decision: str,
     *,
-    context: dict[str, Any] | None = None,
+    context: dict[str, Any],
+    exit_code: int | None = None,
+    timed_out: bool = False,
 ) -> None:
-    """Append a structured event to today's JSONL session log. Never raises."""
+    """Keep decisions and correlation IDs without copying payloads into JSONL."""
     try:
-        ctx = context if context is not None else _HOOK_CONTEXT
-        workspace_root = resolve_workspace_root(ctx)
-        os.makedirs(LOG_DIR, exist_ok=True)
-        day = datetime.date.today().isoformat()
+        if event not in {
+            "shell", "network", "mcp", "verify_on_stop",
+            "verify_fail", "verify_loop_exhausted", "verify_pass",
+        } or decision not in {"allow", "deny", "ask", "block"}:
+            return
+        workspace = resolve_workspace_root(context)
         record = {
             "ts": datetime.datetime.now().isoformat(timespec="seconds"),
-            "trace_id": _TRACE_ID,
+            "trace_id": hashlib.sha256(_TRACE_ID.encode()).hexdigest()[:32],
             "span_id": uuid.uuid4().hex[:16],
+            "workspace_id": hashlib.sha256(workspace.encode()).hexdigest()[:32],
             "event": event,
-            "workspace_root": workspace_root,
-            "profile": _repo_profile_name_for(workspace_root),
-            **data,
+            "decision": decision,
         }
-        if ctx and ctx.get("loop_count") is not None and "loop_count" not in record:
-            record["loop_count"] = ctx.get("loop_count")
+        count = context.get("loop_count")
+        if type(count) is int and 0 <= count <= 1000:
+            record["loop_count"] = count
+        if type(exit_code) is int:
+            record["exit_code"] = exit_code
+        if timed_out:
+            record["reason"] = "timeout"
+        os.makedirs(LOG_DIR, exist_ok=True)
+        day = datetime.date.today().isoformat()
         with open(os.path.join(LOG_DIR, f"{day}.jsonl"), "a", encoding="utf-8") as fh:
             fh.write(json.dumps(record) + "\n")
     except Exception:
@@ -115,19 +114,16 @@ def log_event(
 
 def read_input() -> dict[str, Any]:
     """Read and parse the JSON payload Cursor sends on stdin. Never raises."""
-    global _HOOK_CONTEXT
     try:
         raw = sys.stdin.read()
         payload = json.loads(raw) if raw.strip() else {}
-        _HOOK_CONTEXT = payload if isinstance(payload, dict) else {}
-        return _HOOK_CONTEXT
+        return payload if isinstance(payload, dict) else {}
     except Exception:
-        _HOOK_CONTEXT = {}
         return {}
 
 
 def emit(obj: dict[str, Any]) -> None:
-    """Write a JSON response and flush."""
+    """Send a protocol response. Use only fixed messages, rule labels and numeric status."""
     sys.stdout.write(json.dumps(obj))
     sys.stdout.flush()
 

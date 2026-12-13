@@ -2,7 +2,6 @@
 """Project-opt-in stop hook: block session end until scripts/verify.sh passes."""
 from __future__ import annotations
 
-import json
 import os
 import subprocess
 import sys
