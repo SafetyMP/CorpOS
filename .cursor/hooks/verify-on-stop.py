@@ -51,18 +51,14 @@ def main() -> int:
         proc = subprocess.run(
             [verify_path],
             cwd=root,
-            capture_output=True,
-            text=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
             timeout=TIMEOUT,
             check=False,
         )
     except subprocess.TimeoutExpired:
-        log_event(
-            "verify_fail",
-            {"decision": "block", "reason": "timeout", "cmd": f"./{VERIFY_SCRIPT}"},
-            context=payload,
-        )
-        log_event("verify_on_stop", {"decision": "block", "reason": "timeout"}, context=payload)
+        log_event("verify_fail", "block", context=payload, timed_out=True)
+        log_event("verify_on_stop", "block", context=payload, timed_out=True)
         emit({
             "followup_message": (
                 f"Verification timed out after {TIMEOUT}s running ./{VERIFY_SCRIPT}. "
@@ -72,32 +68,19 @@ def main() -> int:
         return 0
 
     if proc.returncode != 0:
-        tail = (proc.stderr or proc.stdout or "")[-1500:]
         fail_event = "verify_loop_exhausted" if loop_count and loop_count >= 3 else "verify_fail"
-        log_event(
-            fail_event,
-            {
-                "decision": "block",
-                "exit_code": proc.returncode,
-                "cmd": f"./{VERIFY_SCRIPT}",
-            },
-            context=payload,
-        )
-        log_event("verify_on_stop", {
-            "decision": "block",
-            "exit_code": proc.returncode,
-        }, context=payload)
+        log_event(fail_event, "block", context=payload, exit_code=proc.returncode)
+        log_event("verify_on_stop", "block", context=payload, exit_code=proc.returncode)
         emit({
             "followup_message": (
                 f"./{VERIFY_SCRIPT} failed (exit {proc.returncode}). "
-                "Fix failures before stopping.\n\n"
-                f"{tail}"
+                "Run it locally to inspect the output and fix failures before stopping."
             ),
         })
         return 0
 
-    log_event("verify_on_stop", {"decision": "allow", "exit_code": 0}, context=payload)
-    log_event("verify_pass", {"exit_code": 0, "cmd": f"./{VERIFY_SCRIPT}"}, context=payload)
+    log_event("verify_on_stop", "allow", context=payload, exit_code=0)
+    log_event("verify_pass", "allow", context=payload, exit_code=0)
     emit({})
     return 0
 

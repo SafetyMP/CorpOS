@@ -39,17 +39,16 @@ def main() -> int:
         return 0
     for pattern, why in _ASK_PATTERNS:
         if pattern.search(command):
-            log_event("network", {"decision": "ask", "reason": why, "command": command[:500]}, context=payload)
+            log_event("network", "ask", context=payload)
             ask(
                 user_message=f"Review network command: {why}",
                 agent_message=(
                     f"A local hook flagged this shell command for review: {why}\n"
-                    f"Command: {command}\n"
                     "Proceed only if exfiltration or reverse-shell behavior is intended."
                 ),
             )
             return 0
-    log_event("network", {"decision": "allow", "command": command[:200]}, context=payload)
+    log_event("network", "allow", context=payload)
     allow()
     return 0
 

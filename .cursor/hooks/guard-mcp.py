@@ -16,6 +16,8 @@ Input contract is read defensively because field names vary across MCP servers;
 we scan the whole serialized payload rather than assume a single arg key.
 Output: {"permission": "allow"|"deny"} per the beforeMCPExecution contract.
 """
+from __future__ import annotations
+
 import json
 import os
 import re
@@ -38,21 +40,6 @@ def _load_trust() -> dict:
         return {"read_only_default": True, "mutating_allowed": []}
 
 
-def _summary(payload: dict) -> dict:
-    server = (
-        payload.get("mcp_server_name") or payload.get("server_name")
-        or payload.get("server") or payload.get("serverName") or ""
-    )
-    out = {
-        "tool": payload.get("tool_name") or payload.get("tool")
-        or payload.get("toolName") or "",
-        "server": server,
-    }
-    if not server:
-        out["payload_keys"] = sorted(payload.keys())
-    return out
-
-
 def _unknown_exec_block(payload: dict) -> str | None:
     trust = _load_trust()
     if not trust.get("read_only_default", True):
@@ -70,7 +57,7 @@ def _unknown_exec_block(payload: dict) -> str | None:
     )
     if _EXEC_TOOL_RE.search(tool):
         return (
-            f"MCP exec tool '{tool}' on server '{server or 'unknown'}' blocked "
+            "MCP exec tool on an untrusted server blocked "
             "(read_only_default). Add server to mcp-trust.json mutating_allowed if intended."
         )
     return None
@@ -83,10 +70,9 @@ def main() -> int:
     except Exception:
         blob = str(payload)
 
-    summary = _summary(payload)
     why = find_data_destructive(blob) or _unknown_exec_block(payload)
     if why:
-        log_event("mcp", {"decision": "deny", "reason": why, **summary}, context=payload)
+        log_event("mcp", "deny", context=payload)
         deny(
             user_message=f"Blocked by guard-mcp: {why}",
             agent_message=(
@@ -97,7 +83,7 @@ def main() -> int:
         )
         return 0
 
-    log_event("mcp", {"decision": "allow", **summary}, context=payload)
+    log_event("mcp", "allow", context=payload)
     allow()
     return 0
 

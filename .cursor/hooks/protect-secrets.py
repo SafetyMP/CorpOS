@@ -24,7 +24,7 @@ def main() -> int:
     if sensitive:
         deny(
             user_message=(
-                f"Blocked reading a potential secret file: {os.path.basename(path)}. "
+                "Blocked reading a potential secret file. "
                 "Its contents were kept out of the AI context."
             ),
         )

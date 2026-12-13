@@ -17,18 +17,18 @@ from _common import read_input, emit, find_secret  # noqa: E402
 def main() -> int:
     try:
         prompt = read_input().get("prompt") or ""
-        label = find_secret(prompt)
+        detected = find_secret(prompt) is not None
     except Exception:
         emit({
             "continue": False,
             "user_message": "scan-prompt hook errored; blocked submission defensively.",
         })
         return 0
-    if label:
+    if detected:
         emit({
             "continue": False,
             "user_message": (
-                f"Submission blocked: your prompt appears to contain a {label}. "
+                "Submission blocked: your prompt appears to contain a credential. "
                 "Remove or redact the secret and resend. "
                 "(Rotate it if it was ever exposed.)"
             ),

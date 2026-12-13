@@ -6,6 +6,8 @@ Cursor's OS sandbox is primary. This hook catches a narrow set of high-confidenc
 destructive patterns. If the hook cannot start, the shell command is denied.
 Tuned to avoid false positives (e.g. `rm -rf node_modules`).
 """
+from __future__ import annotations
+
 import os
 import re
 import sys
@@ -48,19 +50,18 @@ def main() -> int:
     if not why and command:
         why = find_reason(command)
     if why:
-        log_event("shell", {"decision": "deny", "reason": why, "command": command[:500]}, context=payload)
+        log_event("shell", "deny", context=payload)
         deny(
             user_message=f"Blocked by guard-shell: {why}",
             agent_message=(
                 f"A local safety hook blocked this command: {why}\n"
-                f"Command: {command}\n"
                 "If this is genuinely intended, ask the user to run it manually, "
                 "or use a safer, scoped equivalent."
             ),
         )
         return 0
     if command:
-        log_event("shell", {"decision": "allow", "command": command[:500]}, context=payload)
+        log_event("shell", "allow", context=payload)
     allow()
     return 0
 
