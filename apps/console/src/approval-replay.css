@@ -254,3 +254,23 @@
     font-size: 0.9rem;
   }
 }
+.comparison-tools {
+  display: flex;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+.comparison-tools a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.comparison-files {
+  margin-top: 1.5rem;
+}
+.approval-findings[data-compare-summary] dl div,
+.approval-findings[data-compare-example] dl div {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}

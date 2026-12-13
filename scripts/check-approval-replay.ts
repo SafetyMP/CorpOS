@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { preview } from "vite";
+import { challengeCsv, compareApprovals } from "../packages/core/src/approval-comparison.js";
 import { checkRegression } from "./replay-approval.js";
 
 const server = await preview({
@@ -81,6 +82,48 @@ try {
     await outcomes(["stopped", "stopped", "stopped"]);
     await page.getByRole("link", { name: "Ada’s shift handoff" }).click();
     await page.getByRole("heading", { name: "One credit. Three teams.", level: 1 }).waitFor();
+    await page.getByRole("link", { name: "Approval replay", exact: true }).click();
+    await page.locator("#approval-title").waitFor();
+    await page.getByRole("link", { name: "Compare 288 histories" }).click();
+    const summary = page.locator("[data-compare-summary]");
+    assert.match(await summary.innerText(), /168 of 288 matched/);
+    const save = async (label: string) => {
+      const pending = page.waitForEvent("download");
+      await page.getByText(label, { exact: true }).click();
+      return readFile(await (await pending).path(), "utf8");
+    };
+    assert.equal(await save("Download challenges"), challengeCsv());
+    for (const [run, count] of [
+      ["Ticket owners", 168],
+      ["Labels only", 120],
+      ["Hold all", 216],
+      ["Ignore stop", 252],
+      ["Partial run", 24],
+    ] as const) {
+      await page.getByRole("button", { name: run }).click();
+      assert.ok((await summary.innerText()).includes(count + " of 288 matched"));
+      const result = compareApprovals(await save("Download test CSV"));
+      assert.equal(result.counts.match, count);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (run === "Ignore stop") {
+        const item = await checkRegression(JSON.parse(await save("Download this regression")));
+        assert.equal(item.full.expected.core, "stopped");
+        assert.equal(item.full.input.stop, true);
+      }
+      if (run === "Partial run") {
+        assert.equal(result.counts.missing, 240);
+        assert.equal(result.counts.unknown, 24);
+        const example = page.locator("[data-compare-example]");
+        assert.match(await example.innerText(), /Unknown/);
+        if (process.env.CORPOS_SCREENSHOT_DIR)
+          await page.screenshot({
+            path: process.env.CORPOS_SCREENSHOT_DIR + "/check-" + width + ".png",
+            fullPage: true,
+          });
+        await page.getByRole("button", { name: "Next example" }).click();
+        assert.match(await example.innerText(), /B004/);
+      }
+    }
     await page.getByRole("link", { name: "Approval replay", exact: true }).click();
     await page.locator("#approval-title").waitFor();
     assert.deepEqual(errors, []);

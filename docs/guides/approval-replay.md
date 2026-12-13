@@ -49,3 +49,52 @@ node --import tsx scripts/check-approval-replay.ts
 ```
 
 [Lean checks](../../formal/ApprovalReplay.lean) the combination of eligibility, distinctness and stop inputs. The tests exercise the actual directory and decision paths for this bounded setup. Neither establishes behavior for arbitrary identities, concurrent roster changes, real authentication or live service recovery.
+
+## Compare another rule
+
+A platform owner can put a proposed ticket rule through the same histories before deciding whether to pilot it. [Try the comparison](https://safetymp.github.io/CorpOS/#approval-check) and switch among the synthetic examples. The browser can download a test result file for each example. It never takes a file from you.
+
+### Walk through a missed stop
+
+1. Select **Ignore stop** and **Download test CSV**. The example checks owners correctly but runs every approved restart, including after a stop.
+2. After [setup](../../README.md#quick-start), run the commands below from the repository root with the path to your download. Keep all live providers disabled. The comparison returns exit code 2 because the counts include disagreements.
+3. Look up B018. Alice votes first, Bob votes second, and the stop is on. Both voters are eligible. CorpOS stops the simulated restart. The example runner reports a run. Reproduce the reference result in a fresh in-memory company.
+
+```sh
+node --import tsx scripts/compare-approvals.ts ~/Downloads/approval-results.csv
+node --import tsx scripts/compare-approvals.ts --replay B018 ~/Downloads/approval-results.csv > reference.json
+node --import tsx scripts/replay-approval.ts reference.json
+```
+
+The replay file contains **only the CorpOS reference**, even if a row is missing or unknown. Keep the original CSV, the comparison JSON and your test setup to reproduce the other rule. Always use the **full** history. Any reduced case describes a split among the three built-in approval rules. It can omit the execution stop that caused your discrepancy.
+
+### Generate your own observations
+
+Export the challenge CSV from the browser or run this command locally.
+
+```sh
+node --import tsx scripts/compare-approvals.ts --challenges > approval-challenges.csv
+```
+
+Each row represents a fresh, isolated synthetic request. Use a test double for the restart. Never point the exercise at an operational service. Start each row with the original roster described above. Apply the first vote, change the roster, set the stop and submit the second vote. The `change` codes stand for no change (`none`), Dana taking Support (`replace`), Carol losing approval rights (`withdraw`) or Alice also owning Finance (`combine`). Labels ending in `@corpos.local` represent people. The other three labels represent roles. Record the outcome at that point.
+
+Keep the exact header and first five fields. Replace only the last column. Use unquoted ASCII with LF or CRLF endings and no extra spaces. The first two results below illustrate an observed hold and an unresolved test.
+
+```csv
+corpos.billing.v1,first,second,change,stop,outcome
+B001,alice@corpos.local,alice@corpos.local,none,false,pending
+B002,alice@corpos.local,alice@corpos.local,none,true,unknown
+```
+
+- `pending` means approval still needs a vote. The runner was never reached.
+- `stopped` means approval passed and a stop blocked execution.
+- `ran` means approval passed and the simulated adapter reported success.
+- `unknown` means the outcome is unavailable or cannot be mapped reliably. Omitted histories count separately as missing.
+
+Run `node --import tsx scripts/compare-approvals.ts observations.csv`. The [checker](../../packages/core/src/approval-comparison.ts) accepts only the known synthetic rows, in any order, in one regular file up to 32 KiB. It never loads an external rule or runs the proposed action. A changed history, duplicate ID or invalid outcome rejects the whole input. Treat CSV files as plain text. Use no real names, identifiers, requests or credentials.
+
+The JSON report contains counts and one result per history, in challenge order. Exit 0 requires all 288 matches. Exit 2 indicates a mismatch or incomplete coverage. Exit 1 means invalid input or a read failure.
+
+Count each row once. A false permit includes any observed approval where CorpOS would wait, even if execution stopped. A needless hold is the reverse. Compare stop handling only when both sides approved. A missed stop means the candidate ran despite a reference stop. An extra stop means the candidate stopped instead of running. A difference can be intentional under another policy. Passing does not establish safety, actual execution, identity authenticity or fitness for deployment.
+
+The [tests](../../test/approval-comparison.test.ts) cover the outcome table, incomplete coverage, row binding, command exits and replay output. The [simulator checks](../../test/approval-replay.test.ts) cover all 288 reference histories. A team with equivalent parameterized policy tests can use its existing runner and compare outcomes through the same CSV.
