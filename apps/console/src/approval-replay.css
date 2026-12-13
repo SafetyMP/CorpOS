@@ -4,9 +4,13 @@
 .approval-lab .case-header h1 {
   font-size: clamp(2rem, 4.8vw, 3.85rem);
 }
-.approval-lab .case-header p:last-child {
+.approval-lab .case-header h1 + p {
   max-width: 75ch;
   margin-top: 0.85rem;
+}
+.approval-lab .case-header p:last-child {
+  margin-top: 0.65rem;
+  color: inherit;
 }
 .approval-presets {
   display: flex;

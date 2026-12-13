@@ -109,12 +109,17 @@ export function ApprovalReplay() {
   ] as const;
   return (
     <article class="approval-lab" aria-labelledby="approval-title">
-      <header class="case-header">
+      <header class="case-header" data-case-opening="corp">
         <p class="case-kicker">Billing restart · Simulation</p>
         <h1 id="approval-title">Two votes. How many people?</h1>
         <p>
-          Ada’s $49 credit is missing. Operations wants to restart billing for every customer.
-          Before you trust the ticket, check who actually approved the change.
+          Ada still sees a $49 charge. Operations wants to restart the billing service every
+          customer relies on. You’re the duty lead. Do the two votes on the ticket authorize that
+          restart?
+        </p>
+        <p>
+          Try <strong>Two owners</strong>, then <strong>Shift change</strong>. Which approvals still
+          count?
         </p>
       </header>
       <div class="approval-presets" role="group" aria-label="Try a history">
