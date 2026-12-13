@@ -11,7 +11,7 @@ export async function withKnowledgeMcp(
   serverCommand?: { command: string; args: string[] },
 ): Promise<void> {
   const here = path.dirname(fileURLToPath(import.meta.url));
-  const defaultServer = path.resolve(here, "../../../mcp-knowledge/dist/server.js");
+  const defaultServer = path.resolve(here, "../../mcp-knowledge/dist/server.js");
   const command = serverCommand?.command ?? process.execPath;
   const args = serverCommand?.args ?? [defaultServer];
 

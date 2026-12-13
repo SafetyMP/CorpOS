@@ -19,6 +19,8 @@ jobs:
         node-version: [22, 24]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: ${{ matrix.node-version }}
@@ -27,8 +29,7 @@ jobs:
         run: |
           corepack enable
           corepack prepare npm@11.17.0 --activate
-          # setup-node's npm 10 stays on PATH; assert the pin via corepack npm.
-          test "$(corepack npm -v | cut -d. -f1)" -ge 11
+          test "$(corepack npm -v)" = "11.17.0"
       - name: Site verify (build, typecheck, test, lint, format)
         run: CORPOS_VERIFY_CLEAN=1 ./scripts/harness/verify.sh
       - name: Compare refund policy overrides with Lean
@@ -36,7 +37,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y elan
-          npm run verify:overrides
+          corepack npm run verify:overrides
 
   adversarial:
     runs-on: ubuntu-latest
@@ -44,6 +45,8 @@ jobs:
     needs: verify
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
@@ -52,7 +55,8 @@ jobs:
         run: |
           corepack enable
           corepack prepare npm@11.17.0 --activate
-          test "$(corepack npm -v | cut -d. -f1)" -ge 11
+          test "$(corepack npm -v)" = "11.17.0"
+          test "$(corepack npm config get strict-allow-scripts)" = true
       - run: corepack npm ci --include=dev
       - run: corepack npm run build
       - name: Site adversarial

@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type HonoRequest } from "hono";
 import { cors } from "hono/cors";
 import { streamSSE } from "hono/streaming";
 import {
@@ -21,7 +21,7 @@ import {
   transparencyRecords,
   traces,
   type Company,
-  type EnforcementMode,
+  type PolicyRule,
 } from "@corpos/core";
 import { eq } from "drizzle-orm";
 import fs from "node:fs";
@@ -54,6 +54,34 @@ export function requireAuth(c: { req: { header: (n: string) => string | undefine
   if (!expected) return false;
   const header = c.req.header("authorization") ?? "";
   return header === `Bearer ${expected}`;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Decode at the HTTP boundary. The route still validates each field before use. */
+async function requestObject(req: HonoRequest): Promise<Record<string, unknown> | null> {
+  try {
+    const body = await req.json<unknown>();
+    return isRecord(body) ? body : null;
+  } catch (error) {
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  }
+}
+
+function isReplayRule(rule: unknown): rule is Pick<PolicyRule, "tool" | "reason" | "effect"> {
+  if (!isRecord(rule) || typeof rule.tool !== "string") return false;
+  const { reason, effect } = rule;
+  return (
+    (reason === undefined || typeof reason === "string") &&
+    (effect === undefined ||
+      effect === "allow" ||
+      effect === "deny" ||
+      effect === "approve" ||
+      effect === "draft")
+  );
 }
 
 type ExceptionRow = (typeof exceptions)["$inferSelect"];
@@ -133,15 +161,15 @@ export function buildApp(company: Company, mode: "simulation" | "live" = "simula
 
   app.post("/api/exceptions/:id/decide", async (c) => {
     if (!requireAuth(c)) return c.json({ error: "dashboard authentication required" }, 401);
-    await expireExceptionTtl(company);
     const identity = dashboardIdentity();
-    const body = await c.req.json<{
-      decision: "approved" | "rejected";
-      dissentReason?: string;
-    }>();
-    if (body.decision !== "approved" && body.decision !== "rejected") {
+    const body = await requestObject(c.req);
+    if (!body || (body.decision !== "approved" && body.decision !== "rejected")) {
       return c.json({ error: "decision must be approved|rejected" }, 400);
     }
+    if (body.dissentReason !== undefined && typeof body.dissentReason !== "string") {
+      return c.json({ error: "dissentReason must be text" }, 400);
+    }
+    await expireExceptionTtl(company);
     const bound = await bindExceptionTenant(company, c.req.param("id"), identity.tenantId);
     if (bound.status !== 200) return c.json({ error: bound.error }, bound.status);
     const out = await decideException(
@@ -162,7 +190,10 @@ export function buildApp(company: Company, mode: "simulation" | "live" = "simula
   app.post("/api/exceptions/:id/appeal", async (c) => {
     if (!requireAuth(c)) return c.json({ error: "dashboard authentication required" }, 401);
     const identity = dashboardIdentity();
-    const body = await c.req.json<{ reason?: string }>();
+    const body = await requestObject(c.req);
+    if (!body || (body.reason !== undefined && typeof body.reason !== "string")) {
+      return c.json({ error: "expected an object with an optional text reason" }, 400);
+    }
     const bound = await bindExceptionTenant(company, c.req.param("id"), identity.tenantId);
     if (bound.status !== 200) return c.json({ error: bound.error }, bound.status);
     const out = await appealException(
@@ -177,8 +208,11 @@ export function buildApp(company: Company, mode: "simulation" | "live" = "simula
 
   app.post("/api/kill", async (c) => {
     if (!requireAuth(c)) return c.json({ error: "dashboard authentication required" }, 401);
-    const body = await c.req.json<{ killed: boolean }>();
-    await company.gateway.setKilled(Boolean(body.killed));
+    const body = await requestObject(c.req);
+    if (typeof body?.killed !== "boolean") {
+      return c.json({ error: "killed must be a boolean" }, 400);
+    }
+    await company.gateway.setKilled(body.killed);
     return c.json({ ok: true, killed: body.killed });
   });
 
@@ -238,8 +272,8 @@ export function buildApp(company: Company, mode: "simulation" | "live" = "simula
 
   app.post("/api/governance/enforcement", async (c) => {
     if (!requireAuth(c)) return c.json({ error: "dashboard authentication required" }, 401);
-    const body = await c.req.json<{ mode: EnforcementMode }>();
-    if (body.mode !== "strict" && body.mode !== "audit") {
+    const body = await requestObject(c.req);
+    if (!body || (body.mode !== "strict" && body.mode !== "audit")) {
       return c.json({ error: "mode must be strict|audit" }, 400);
     }
     company.policy.setEnforcementMode(body.mode);
@@ -259,15 +293,24 @@ export function buildApp(company: Company, mode: "simulation" | "live" = "simula
       (t) => t.taskId === c.req.param("taskId"),
     );
     if (!row) return c.json({ error: "not found" }, 404);
-    const body = await c.req.json<{
-      rules?: { tool: string; effect?: "allow" | "deny" | "draft" | "approve"; reason?: string }[];
-      maxAutonomousRisk?: number;
-    }>();
-    const steps = JSON.parse(row.stepsJson);
-    const diffs = counterfactualReplay(steps, {
-      rules: body.rules ?? [{ tool: "*", effect: "deny", reason: "stricter pack" }],
-      maxAutonomousRisk: body.maxAutonomousRisk ?? 0,
-    });
+    const body = await requestObject(c.req);
+    if (!body) return c.json({ error: "expected a replay object" }, 400);
+    const {
+      rules = [{ tool: "*", effect: "deny", reason: "stricter pack" }],
+      maxAutonomousRisk = 0,
+    } = body;
+    if (!Array.isArray(rules) || !rules.every(isReplayRule)) {
+      return c.json({ error: "invalid replay rules" }, 400);
+    }
+    if (
+      typeof maxAutonomousRisk !== "number" ||
+      !Number.isInteger(maxAutonomousRisk) ||
+      maxAutonomousRisk < 0 ||
+      maxAutonomousRisk > 5
+    ) {
+      return c.json({ error: "maxAutonomousRisk must be an integer from 0 to 5" }, 400);
+    }
+    const diffs = counterfactualReplay(JSON.parse(row.stepsJson), { rules, maxAutonomousRisk });
     return c.json({ diffs });
   });
 

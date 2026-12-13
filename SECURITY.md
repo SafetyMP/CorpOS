@@ -48,7 +48,7 @@ static token compare for demos, not an OAuth flow.
   `./scripts/harness/verify.sh` fails if `npm approve-scripts --allow-scripts-pending` reports gaps.
 - Verify does **not** wipe `node_modules` by default (avoids concurrent `ENOTEMPTY` races).
   CI sets `CORPOS_VERIFY_CLEAN=1` for a full reinstall. Never fetch npm via `npx` inside verify.
-- `@hono/node-server` is pinned to `2.0.12` via root dependency + `overrides` (covers API
+- `@hono/node-server` is pinned to `2.1.11` via root dependency + `overrides` (covers API
   `serveStatic` and `@modelcontextprotocol/sdk`).
 - Review Dependabot PRs before merge; re-run `npm approve-scripts --allow-scripts-pending`
   after lockfile changes that introduce new install scripts.

@@ -3,27 +3,17 @@ name: CodeQL
 on:
   push:
     branches: [main]
-    paths:
-      - "apps/**"
-      - "packages/**"
-      - "scripts/**"
-      - "test/**"
   pull_request:
     branches: [main]
-    paths:
-      - "apps/**"
-      - "packages/**"
-      - "scripts/**"
-      - "test/**"
   schedule:
     - cron: "27 6 * * 1"
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   analyze:
     permissions:
+      contents: read
       security-events: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -33,14 +23,14 @@ jobs:
         language: [javascript-typescript]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Initialize CodeQL
         uses: github/codeql-action/init@cdf488f595d80d6e07e03d4674febd5ab45fa938 # v4.37.9
         with:
           languages: ${{ matrix.language }}
+          build-mode: none
           queries: +security-and-quality
-
-      - name: Autobuild
-        uses: github/codeql-action/autobuild@cdf488f595d80d6e07e03d4674febd5ab45fa938 # v4.37.9
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@cdf488f595d80d6e07e03d4674febd5ab45fa938 # v4.37.9

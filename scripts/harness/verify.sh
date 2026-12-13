@@ -47,12 +47,17 @@ resolve_npm() {
     echo "verify: npm/corepack not on PATH" >&2
     exit 1
   fi
-  local ver major
+  local ver strict
   ver="$("${NPM[@]}" -v)"
-  major="$(printf '%s' "${ver}" | cut -d. -f1)"
-  if (( major < 11 )); then
-    echo "verify: npm ${ver} is too old; need >= 11.16 for allowScripts / strict-allow-scripts" >&2
+  if [[ ! "$ver" =~ ^([0-9]+)\.([0-9]+)\.[0-9]+$ ]] ||
+    (( 10#${BASH_REMATCH[1]} < 11 || (10#${BASH_REMATCH[1]} == 11 && 10#${BASH_REMATCH[2]} < 16) )); then
+    echo "verify: unsupported npm ${ver}; need >= 11.16 for allowScripts / strict-allow-scripts" >&2
     echo "verify: enable Corepack (packageManager npm@11.17.0) and retry" >&2
+    exit 1
+  fi
+  strict="$("${NPM[@]}" config get strict-allow-scripts)"
+  if [[ "$strict" != true ]]; then
+    echo "verify: strict-allow-scripts must be enabled before install" >&2
     exit 1
   fi
   echo "verify: using npm ${ver} via ${NPM[*]}"
@@ -123,45 +128,20 @@ PY
 }
 
 check_allow_scripts() {
-  # Fail if any install-script package is outside package.json allowScripts.
-  if ! "${NPM[@]}" approve-scripts --allow-scripts-pending --json >/tmp/corpos-allow-scripts.json 2>/tmp/corpos-allow-scripts.err; then
-    if ! "${NPM[@]}" approve-scripts --allow-scripts-pending >/tmp/corpos-allow-scripts.txt 2>/tmp/corpos-allow-scripts.err; then
-      cat /tmp/corpos-allow-scripts.err >&2 || true
-      echo "verify: npm approve-scripts failed (is npm >= 11.16?)" >&2
-      exit 1
-    fi
-    if grep -Eiq 'No packages with unreviewed' /tmp/corpos-allow-scripts.txt; then
-      return 0
-    fi
-    if grep -Eq '[[:alnum:]]' /tmp/corpos-allow-scripts.txt; then
-      echo "verify: pending install scripts not covered by allowScripts:" >&2
-      cat /tmp/corpos-allow-scripts.txt >&2
-      exit 1
-    fi
-    return 0
-  fi
-  python3 - <<'PY'
+  # Parse npm's report directly. Reject missing or unrecognized results.
+  "${NPM[@]}" approve-scripts --allow-scripts-pending --json | python3 -c '
 import json, sys
-from pathlib import Path
-raw = Path("/tmp/corpos-allow-scripts.json").read_text().strip()
-if not raw:
-    sys.exit(0)
-data = json.loads(raw)
-pending = data
+data = json.load(sys.stdin)
 if isinstance(data, dict):
-    # npm 11.17: --allow-scripts-pending --json -> {"allowScripts": [...pending]}
-    pending = (
-        data.get("pending")
-        or data.get("packages")
-        or data.get("allowScriptsPending")
-        or data.get("allowScripts")
-        or []
-    )
-if pending:
-    print("verify: pending install scripts not covered by allowScripts:", file=sys.stderr)
-    print(json.dumps(pending, indent=2), file=sys.stderr)
-    sys.exit(1)
-PY
+    fields = [data[key] for key in ("pending", "packages", "allowScriptsPending", "allowScripts") if key in data]
+    if len(fields) != 1:
+        sys.exit("verify: unexpected install-script report")
+    data = fields[0]
+if not isinstance(data, list):
+    sys.exit("verify: expected a list of pending install scripts")
+if data:
+    sys.exit("verify: pending install scripts not covered by allowScripts: " + json.dumps(data))
+'
 }
 
 # Mandatory stub canary (digest-bound companion under scripts/harness).

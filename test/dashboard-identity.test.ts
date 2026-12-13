@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { buildApp } from "@corpos/api";
-import { createCompany, exceptions } from "@corpos/core";
+import { createCompany, exceptions, traces } from "@corpos/core";
 import { eq } from "drizzle-orm";
 
 const AUTH = {
@@ -55,6 +55,90 @@ async function openException(
 describe("dashboard identity binding", () => {
   afterEach(() => {
     restoreEnv();
+  });
+
+  it("only replays well-formed rules and a risk tier in range", async () => {
+    stashEnv();
+    const company = await createCompany({ dbPath: ":memory:" });
+    try {
+      await company.db.insert(traces).values({
+        id: "trace1",
+        taskId: "task1",
+        contractId: "contract1",
+        stepsJson: JSON.stringify([
+          { tool: "inspect", decision: { effect: "allow", reason: "test" } },
+        ]),
+        createdAt: new Date().toISOString(),
+      });
+      const app = buildApp(company);
+      const replay = (body: unknown) =>
+        app.request("/api/traces/task1/counterfactual", {
+          method: "POST",
+          headers: AUTH,
+          body: JSON.stringify(body),
+        });
+      for (const body of [
+        null,
+        { rules: {} },
+        { rules: [null] },
+        { rules: [{ tool: "*", effect: "invalid" }] },
+        { maxAutonomousRisk: -1 },
+        { maxAutonomousRisk: 1.1 },
+        { maxAutonomousRisk: 6 },
+      ]) {
+        expect((await replay(body)).status).toBe(400);
+      }
+      expect(await (await replay({})).json()).toMatchObject({ diffs: [{ would: "deny" }] });
+      expect((await replay({ maxAutonomousRisk: 5, rules: [] })).status).toBe(200);
+    } finally {
+      company.close();
+    }
+  });
+
+  it("requires an explicit boolean to change the kill switch", async () => {
+    stashEnv();
+    delete process.env.CORPOS_ALLOW_UNAUTHENTICATED;
+    process.env.DASHBOARD_API_TOKEN = "secret";
+    const company = await createCompany({ dbPath: ":memory:" });
+    try {
+      const app = buildApp(company);
+      const setKill = (body: string) =>
+        app.request("/api/kill", { method: "POST", headers: AUTH, body });
+      expect((await setKill('{"killed":true}')).status).toBe(200);
+      for (const invalid of ["{", "null", "[]", "{}", '{"killed":0}', '{"killed":"false"}']) {
+        expect((await setKill(invalid)).status).toBe(400);
+        const snapshot = await app.request("/api/firm");
+        expect(await snapshot.json()).toMatchObject({ killed: true });
+      }
+      expect((await setKill('{"killed":false}')).status).toBe(200);
+      expect(await (await app.request("/api/firm")).json()).toMatchObject({ killed: false });
+    } finally {
+      company.close();
+    }
+  });
+
+  it("validates operator actions before changing exception state", async () => {
+    stashEnv();
+    delete process.env.CORPOS_ALLOW_UNAUTHENTICATED;
+    process.env.DASHBOARD_API_TOKEN = "secret";
+    process.env.DASHBOARD_TENANT_ID = "default";
+    const company = await createCompany({ dbPath: ":memory:" });
+    try {
+      const app = buildApp(company);
+      const id = await openException(company, "default");
+      for (const [path, body] of [
+        [`/api/exceptions/${id}/decide`, '{"decision":"approved","dissentReason":{}}'],
+        [`/api/exceptions/${id}/appeal`, '{"reason":false}'],
+        ["/api/governance/enforcement", "null"],
+      ]) {
+        expect((await app.request(path, { method: "POST", headers: AUTH, body })).status).toBe(400);
+        expect((await app.request(path, { method: "POST", body })).status).toBe(401);
+      }
+      const [row] = await company.db.select().from(exceptions).where(eq(exceptions.id, id));
+      expect(row?.state).toBe("pending");
+    } finally {
+      company.close();
+    }
   });
 
   it("derives decidedBy from the token-bound operator, not the request body", async () => {
