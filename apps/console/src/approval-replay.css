@@ -274,3 +274,42 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.5rem;
 }
+.review-selector.shift-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: end;
+  margin: 0.6rem 0;
+}
+.review-selector label {
+  flex: 1 1 13rem;
+  min-width: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+.review-selector button,
+.comparison-tools .reference-link {
+  min-height: 44px;
+  padding: 0.35rem 0;
+  font: inherit;
+  color: var(--case-signal);
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.approval-findings .approval-result h3 {
+  color: var(--case-pending);
+  font-size: 1rem;
+  margin: 0;
+}
+.comparison-tools .handoff-link {
+  background: var(--case-signal);
+  color: var(--case-night);
+  font-weight: 650;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.2rem;
+  text-decoration: none;
+}
+.comparison-tools .handoff-link:hover {
+  text-decoration: underline;
+}
