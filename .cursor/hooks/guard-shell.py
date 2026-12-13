@@ -6,6 +6,8 @@ Cursor's OS sandbox is primary. This hook catches a narrow set of high-confidenc
 destructive patterns. If the hook cannot start, the shell command is denied.
 Tuned to avoid false positives (e.g. `rm -rf node_modules`).
 """
+from __future__ import annotations
+
 import os
 import re
 import sys

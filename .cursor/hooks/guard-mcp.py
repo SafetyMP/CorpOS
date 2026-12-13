@@ -16,6 +16,8 @@ Input contract is read defensively because field names vary across MCP servers;
 we scan the whole serialized payload rather than assume a single arg key.
 Output: {"permission": "allow"|"deny"} per the beforeMCPExecution contract.
 """
+from __future__ import annotations
+
 import json
 import os
 import re
