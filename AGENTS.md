@@ -10,13 +10,13 @@ Positioning: [`docs/DESIGN-PIVOT.md`](docs/DESIGN-PIVOT.md).
 
 ## Commands
 
-| Command                            | Purpose                                                                  |
-| ---------------------------------- | ------------------------------------------------------------------------ |
-| `./scripts/harness/verify.sh`      | Definition of Done — build, typecheck, test, lint, format, stack guards  |
-| `./scripts/harness/adversarial.sh` | Authorized local adversarial probes                                      |
-| `npm test`                         | Unit tests                                                               |
-| `npm run scenario`                 | HITL default-off company day; non-zero unless the exception auto-settles |
-| `npm run audit:verify`             | Hash-chained audit receipts                                              |
+| Command                            | Purpose                                                                 |
+| ---------------------------------- | ----------------------------------------------------------------------- |
+| `./scripts/harness/verify.sh`      | Definition of Done — build, typecheck, test, lint, format, stack guards |
+| `./scripts/harness/adversarial.sh` | Authorized local adversarial probes                                     |
+| `npm test`                         | Unit tests                                                              |
+| `npm run scenario`                 | Simulated day succeeds with the refund recorded and restart pending     |
+| `npm run audit:verify`             | Hash-chained audit receipts                                             |
 
 A change is not done until `./scripts/harness/verify.sh` is green.
 

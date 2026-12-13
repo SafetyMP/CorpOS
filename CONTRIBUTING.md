@@ -24,7 +24,7 @@ Please also follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 ## Setup
 
 ```bash
-npm ci --include=dev
+corepack npm ci --include=dev
 npm run build
 ./scripts/harness/verify.sh      # build · typecheck · test · lint · format · stack guards
 ./scripts/harness/adversarial.sh # authorized local adversarial probes
@@ -39,7 +39,7 @@ Useful commands:
 ```bash
 npm run dev            # ops console on $PORT or 3000
 npm test
-npm run scenario       # HITL default-off; exits non-zero unless exception is auto-settled
+npm run scenario       # exits 0 with the refund recorded and restart pending
 npm run audit:verify
 ```
 
@@ -64,7 +64,7 @@ a decision, add or update an ADR.
 
 ## Screenshots
 
-If you change the ops console layout materially, regenerate README assets:
+If you change the ops console layout materially, regenerate the [operator captures](docs/assets/README.md):
 
 ```bash
 npm run build && npm run start   # or PORT=3100 npm run start

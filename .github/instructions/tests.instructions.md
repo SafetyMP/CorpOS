@@ -12,4 +12,4 @@ applyTo: "**/*.{test,spec}.ts,**/*.{test,spec}.tsx,**/tests/**/*.ts,**/tests/**/
 ## This repository
 
 - Definition of Done: `./scripts/harness/verify.sh`.
-- `npm run scenario` is HITL default-off; it is non-zero unless the exception auto-settles in a test flag path.
+- `npm run scenario` exits 0 with the refund recorded and restart pending. Only tests may opt into automatic approval.

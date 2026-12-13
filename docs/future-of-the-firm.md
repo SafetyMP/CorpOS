@@ -17,7 +17,7 @@ Humans govern **by exception** in the ops console (Approve / Reject / Kill). Aut
 
 ## Explore one company day
 
-Start the service with `npm install && npm run build && npm run dev`. Open the [billing case](http://localhost:3000), inspect the settled credit and service samples, and decide who should own the next action. Open **Trace this case** to see the six-call timeline and compare the restart under three quorum and gateway trials. Returning restores your investigation and sponsor worksheet.
+Follow the [quick start](../README.md#quick-start) to start the local service. Open the [billing case](http://localhost:3000), inspect the settled credit and service samples, and decide who should own the next action. Open **Trace this case** to see the six-call timeline and compare the restart under three quorum and gateway trials. Returning restores your investigation and sponsor worksheet.
 
 ## Providers
 
