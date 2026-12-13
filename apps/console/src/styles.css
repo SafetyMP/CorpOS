@@ -1157,7 +1157,11 @@ ul {
   align-items: center;
   padding: clamp(2rem, 5vw, 4rem) 0;
 }
-.shift-header h1 {
+.shift-header h1,
+.shift-header h2 {
+  text-transform: none;
+  color: inherit;
+  letter-spacing: -0.035em;
   font:
     600 clamp(2.6rem, 5.4vw, 4.8rem)/1.02 "IBM Plex Sans",
     system-ui,

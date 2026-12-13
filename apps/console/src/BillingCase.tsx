@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { workspaceLink, type CaseProps } from "./case-selection";
 import { MandateReplay } from "./MandateReplay";
 import { BillingObservations } from "./BillingObservations";
+import { ApprovalReplay } from "./ApprovalReplay";
 import { ShiftHandoff } from "./ShiftHandoff";
 
 const decisions = {
@@ -228,7 +229,12 @@ function Pilot({ selection, change }: CaseProps) {
   );
 }
 
-export function BillingCase({ selection, change }: CaseProps) {
+export function BillingCase({
+  selection,
+  change,
+  showReplay,
+}: CaseProps & { showReplay: boolean }) {
+  const CaseTitle = showReplay ? "h2" : "h1";
   const [shiftOpen, setShiftOpen] = useState(false);
   function openShift() {
     setShiftOpen(true);
@@ -265,14 +271,20 @@ export function BillingCase({ selection, change }: CaseProps) {
         <nav aria-label="Case navigation">
           <strong>CorpOS</strong>
           <span class="case-nav-links">
+            {showReplay ? (
+              <a href="#case">Ada’s shift handoff</a>
+            ) : (
+              <a href="#approval">Approval replay</a>
+            )}
             <a href={guide}>Trace this case</a>
           </span>
         </nav>
         <main>
+          {showReplay && <ApprovalReplay />}
           <header class="case-header shift-header">
             <div>
               <p class="case-kicker">Shift change · Fictional company day</p>
-              <h1>One credit. Three teams.</h1>
+              <CaseTitle>One credit. Three teams.</CaseTitle>
               <p>
                 Your company sells software subscriptions and runs billing for every account on one
                 shared service. At 09:05, Ada contacts Support. She expected a $49 credit and her

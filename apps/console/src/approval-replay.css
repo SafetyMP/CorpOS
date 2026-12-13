@@ -1,0 +1,252 @@
+.approval-lab {
+  padding: 0 0 2rem;
+}
+.approval-lab .case-header h1 {
+  font-size: clamp(2rem, 4.8vw, 3.85rem);
+}
+.approval-lab .case-header p:last-child {
+  max-width: 75ch;
+  margin-top: 0.85rem;
+}
+.approval-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+.approval-presets button {
+  color: var(--case-muted);
+  background: transparent;
+  border: 1px solid var(--case-line);
+  border-radius: 2rem;
+  font: inherit;
+  min-height: 44px;
+  padding: 0.45rem 1rem;
+}
+.approval-presets button:hover {
+  border-color: var(--case-muted);
+}
+.approval-presets button[aria-pressed="true"] {
+  border-color: var(--case-signal);
+  background: #153345;
+  color: var(--case-signal);
+}
+.approval-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 1.25rem;
+}
+.approval-layout > div {
+  border: 1px solid var(--case-line);
+  padding: clamp(1rem, 2.3vw, 1.65rem);
+  border-radius: 0.65rem;
+}
+.approval-lab h2 {
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: inherit;
+  margin: 0;
+}
+.approval-lab p {
+  margin: 0.3rem 0 0;
+  color: var(--case-muted);
+}
+.approval-controls.shift-controls {
+  grid-template-columns: 1fr;
+  margin-bottom: 0.25rem;
+}
+.approval-controls label {
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  align-items: center;
+}
+.approval-controls select {
+  cursor: pointer;
+}
+.approval-stop {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.approval-stop input {
+  height: 1.15rem;
+  width: 1.15rem;
+  accent-color: var(--case-signal);
+}
+.approval-roster {
+  width: 100%;
+  margin-top: 0.75rem;
+  text-align: left;
+  font-size: 0.9rem;
+  border-collapse: collapse;
+}
+.approval-roster caption {
+  text-align: left;
+  margin-bottom: 0.4rem;
+  font-weight: 650;
+  color: var(--case-signal);
+}
+.approval-roster td,
+.approval-roster th {
+  padding: 0.18rem 0.15rem;
+  border-bottom: 1px solid var(--case-line);
+}
+.approval-roster th {
+  color: var(--case-muted);
+  font-weight: 500;
+}
+.approval-roster td[data-changed="true"] {
+  font-weight: bold;
+  color: var(--case-pending);
+}
+.approval-findings {
+  background: var(--case-panel);
+}
+.approval-trace {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.approval-trace strong {
+  display: block;
+  font-size: 1.6rem;
+}
+.approval-findings small {
+  font-weight: 400;
+  color: var(--case-muted);
+  display: block;
+  font-size: 0.9rem;
+}
+.approval-result {
+  border-left: 3px solid var(--case-pending);
+  padding: 0.2rem 0 0.2rem 1rem;
+  margin: 1.1rem 0;
+}
+.approval-result h2 {
+  color: var(--case-pending);
+}
+.approval-result[data-state="ran"] {
+  border-color: #89e8c2;
+}
+.approval-result[data-state="ran"] h2 {
+  color: #89e8c2;
+}
+.approval-findings dl {
+  margin: 0;
+}
+.approval-findings dl div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+  align-items: baseline;
+  border-top: 1px solid var(--case-line);
+  padding: 0.6rem 0;
+}
+.approval-findings dt {
+  font-weight: 650;
+}
+.approval-findings dd {
+  margin: 0;
+  color: var(--case-pending);
+  font-weight: 600;
+  text-align: right;
+}
+.approval-findings [data-outcome="ran"] dd {
+  color: #89e8c2;
+}
+.approval-lab .approval-note {
+  font-size: 0.92rem;
+}
+.approval-export {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.25rem 0;
+}
+.approval-export p {
+  max-width: 68ch;
+}
+.approval-export button {
+  flex-shrink: 0;
+}
+.approval-lab summary {
+  cursor: pointer;
+  color: var(--case-signal);
+  padding: 0.5rem 0;
+}
+.approval-lab details {
+  border-top: 1px solid var(--case-line);
+  overflow-wrap: anywhere;
+}
+.approval-lab details p {
+  margin-bottom: 0.6rem;
+  max-width: 78ch;
+}
+@media (max-width: 860px) {
+  .approval-layout {
+    grid-template-columns: 1fr;
+  }
+  .approval-export {
+    display: block;
+  }
+  .approval-export button {
+    margin-top: 1rem;
+  }
+}
+@media (max-width: 520px) {
+  .approval-presets {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+  .approval-presets button {
+    padding: 0.25rem;
+    font-size: 0.9rem;
+  }
+  .approval-controls label {
+    grid-template-columns: 1fr;
+  }
+  .approval-roster {
+    font-size: 0.82rem;
+  }
+  .approval-trace strong {
+    font-size: 1.18rem;
+  }
+  .approval-findings dl div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .approval-findings dd {
+    text-align: left;
+  }
+}
+.approval-summary {
+  display: none;
+}
+@media (max-width: 860px) {
+  .approval-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.4rem 0.85rem;
+    background: var(--case-panel);
+    margin-bottom: 1rem;
+    border-left: 3px solid var(--case-signal);
+    font-weight: 600;
+  }
+  .approval-summary button {
+    color: var(--case-signal);
+    background: transparent;
+    flex-shrink: 0;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    padding: 0.25rem;
+    min-height: 44px;
+    font: inherit;
+    font-size: 0.9rem;
+  }
+}

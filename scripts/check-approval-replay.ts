@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+import { preview } from "vite";
+import { checkRegression } from "./replay-approval.js";
+
+const server = await preview({
+  configFile: false,
+  root: fileURLToPath(new URL("../apps/console", import.meta.url)),
+  preview: { host: "127.0.0.1", port: 0, strictPort: true },
+});
+let browser;
+try {
+  browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+  });
+  const address = server.httpServer.address();
+  assert.ok(address && typeof address === "object");
+  const site = "http://127.0.0.1:" + address.port;
+  for (const width of [1280, 390, 320]) {
+    const page = await browser.newPage({ viewport: { width, height: 880 } });
+    page.setDefaultTimeout(6500);
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("request", (r) => {
+      const u = new URL(r.url());
+      if (u.origin !== site || u.pathname.startsWith("/api/") || r.method() !== "GET")
+        errors.push(r.url());
+    });
+    await page.goto(site);
+    await page.getByRole("heading", { name: "Two votes. How many people?" }).waitFor();
+    const outcomes = async (expected: string[]) => {
+      assert.deepEqual(
+        await page
+          .locator("[data-approval]")
+          .evaluateAll((els) => els.map((e) => e.getAttribute("data-outcome"))),
+        expected,
+      );
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        true,
+      );
+    };
+    await outcomes(["ran", "pending", "pending"]);
+    if (process.env.CORPOS_SCREENSHOT_DIR)
+      await page.screenshot({
+        path: process.env.CORPOS_SCREENSHOT_DIR + "/approval-" + width + ".png",
+      });
+    if (width < 860) {
+      await page.getByRole("button", { name: "Two owners", exact: true }).click();
+      assert.match(await page.locator(".approval-summary").innerText(), /Restart simulated/);
+      await page.getByRole("button", { name: "One owner", exact: true }).click();
+      assert.match(await page.locator(".approval-summary").innerText(), /One person voted twice/);
+      await page.getByRole("button", { name: "See evidence" }).click();
+      assert.equal(await page.evaluate(() => document.activeElement?.id), "approval-details");
+    }
+    const second = page.getByRole("combobox", { name: "Second vote" });
+    await second.selectOption("agent_finance");
+    await outcomes(["ran", "ran", "ran"]);
+    await page.getByLabel("Stop before execution").check();
+    await outcomes(["stopped", "stopped", "stopped"]);
+    const roster = page.getByLabel("Between votes");
+    for (const change of ["withdraw", "combine", "replace"]) {
+      await roster.selectOption(change);
+      await outcomes(["stopped", "stopped", "pending"]);
+    }
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download regression" }).click();
+    const packet = await checkRegression(
+      JSON.parse(await readFile(await (await download).path(), "utf8")),
+    );
+    assert.equal(packet.minimal?.input.change, "replace");
+    assert.equal(packet.minimal?.input.stop, false);
+    await page.getByLabel("First vote").selectOption("agent_finance");
+    await second.selectOption("agent_support");
+    await outcomes(["stopped", "stopped", "stopped"]);
+    await page.getByRole("link", { name: "Ada’s shift handoff" }).click();
+    await page.getByRole("heading", { name: "One credit. Three teams.", level: 1 }).waitFor();
+    await page.getByRole("link", { name: "Approval replay", exact: true }).click();
+    await page.locator("#approval-title").waitFor();
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  console.log(
+    "Approval replay, downloads, in-memory replay and navigation passed at 1280, 390 and 320 pixels.",
+  );
+} finally {
+  await browser?.close();
+  await new Promise<void>((resolve, reject) =>
+    server.httpServer.close((error) => (error ? reject(error) : resolve())),
+  );
+}

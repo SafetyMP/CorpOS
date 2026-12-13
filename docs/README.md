@@ -1,11 +1,12 @@
 # CorpOS documentation
 
-[Run locally](../README.md#quick-start) · [Open Ada’s case](https://safetymp.github.io/CorpOS/) · [Report a vulnerability](../SECURITY.md)
+[Run locally](../README.md#quick-start) · [Replay two votes](https://safetymp.github.io/CorpOS/#approval) · [Open Ada’s case](https://safetymp.github.io/CorpOS/#case) · [Report a vulnerability](../SECURITY.md)
 
 ## Follow the refund
 
 | Question | Start here |
 | --- | --- |
+| Who is eligible to approve at shift change? | [Approval replay, ticket comparison and regression export](guides/approval-replay.md) |
 | Who owns each handoff? | [Company-day walkthrough](future-of-the-firm.md) and [script](../packages/core/src/company-day.ts) |
 | What can the next shift infer from a restart? | [Handoff exercise and evidence limits](guides/shift-handoff.md) |
 | How could a team evaluate this workflow? | [Pilot worksheet source](../apps/console/src/BillingCase.tsx) and [suggested comparison](guides/shift-handoff.md#what-would-justify-a-pilot) |
@@ -15,6 +16,7 @@
 After the [local build](../README.md#quick-start), run these commands from the repository root.
 
 ```bash
+npx vitest run test/approval-replay.test.ts
 npx vitest run test/billing-observations.test.ts
 npx vitest run test/shift-handoff*.test.ts
 ```

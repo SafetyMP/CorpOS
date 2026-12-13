@@ -10,6 +10,8 @@ The policy engine uses a Lean-generated table for its default proposal decision.
 
 The exception handler separately counts eligible owner identities. Each eligible owner has one vote even when represented by several roster entries or identifiers. Older pending votes are resolved against the current roster. The operator directory determines which identities represent different people. Quorum persistence and owner identity remain separate from the risk-ladder proof. [Exception handler](../packages/core/src/company.ts) · [Quorum tests](../test/governance-r3.test.ts)
 
+[ApprovalReplay.lean](ApprovalReplay.lean) proves the two-vote exercise can report a simulated run exactly when the pool is sufficient, the pair is eligible and distinct, and the stop is off. It generates the browser decision table. The inputs are booleans. The proof assumes the roster lookup and vote classification, and does not verify the database, adapter or any person’s identity. [The finite comparison](../test/approval-replay.test.ts) tests the model against the simulator on 288 histories.
+
 A rejected exception can be reopened for appeal once. The exception handler applies the [Lean-generated transition](Appeal.lean) in one conditional SQLite update. Lean proves that consuming the appeal prevents another appeal even if a later decision rejects the exception again. The [governance regression](../test/governance-r3.test.ts) submits competing appeals through the real handler and checks that only one succeeds and records appeal history. The rule covers the exception state and its appeal allowance. Authority to call the handler is a separate API decision.
 
 ## Audit ordering
