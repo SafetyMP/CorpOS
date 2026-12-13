@@ -47,6 +47,8 @@ Run `corepack npm run dev` and open [localhost:3000](http://localhost:3000) for 
 
 `POST /api/company-day` ignores `autoApproveException`. The [exception handler](packages/core/src/company.ts) checks eligible votes before the gateway checks whether the action can run. See the [architecture decisions](docs/adr/README.md).
 
+See [Decision API and knowledge search](docs/README.md#decision-api-and-knowledge-search) for request examples, authentication and results.
+
 ## Verification
 
 After building, run `npm test` for the suite or `./scripts/harness/verify.sh` for the full contributor gate. [Reproduce the saved trials](docs/README.md#replay-and-verify) to compare the displayed votes and results with a fresh simulation.
@@ -58,5 +60,9 @@ The [proofs and runtime checks](formal/README.md) cover proposal risk, policy ov
 ## Security
 
 CorpOS is an educational reference architecture with simulated actors. It lacks production hardening. Approve and kill operations require `DASHBOARD_API_TOKEN` by default, including in local mode. Review [security assumptions](SECURITY.md) before configuring identities or network access. Keep live models disabled in CI.
+
+## Feedback
+
+[Report a bug](https://github.com/SafetyMP/CorpOS/issues/new?template=bug_report.yml) or [request a feature](https://github.com/SafetyMP/CorpOS/issues/new?template=feature_request.yml). For security issues, [report privately](SECURITY.md).
 
 [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Apache License 2.0](LICENSE)
