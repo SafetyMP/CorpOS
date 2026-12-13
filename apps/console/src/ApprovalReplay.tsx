@@ -23,7 +23,7 @@ const presets: Record<string, ApprovalInput> = {
   "Shift change": { ...initial, second: "agent_finance", change: "replace" },
   "Execution stop": { ...initial, second: "agent_finance", stop: true },
 };
-const names: Record<Voter, string> = {
+export const names: Record<Voter, string> = {
   "alice@corpos.local": "Alice",
   "bob@corpos.local": "Bob",
   "carol@corpos.local": "Carol",
@@ -31,13 +31,13 @@ const names: Record<Voter, string> = {
   agent_finance: "Finance ID",
   agent_ops: "Ops ID",
 };
-const events: Record<Change, string> = {
+export const events: Record<Change, string> = {
   none: "Keep original roster",
   replace: "Dana takes over Support",
   withdraw: "Carol loses approval rights",
   combine: "Alice also owns Finance",
 };
-const status: Record<Outcome, string> = {
+export const status: Record<Outcome, string> = {
   pending: "Waiting",
   stopped: "Stopped",
   ran: "Simulated run",
@@ -49,7 +49,7 @@ function person(id: string | null | undefined) {
   return name[0].toUpperCase() + name.slice(1);
 }
 
-function download(input: ApprovalInput) {
+export function download(input: ApprovalInput) {
   const data = JSON.stringify(approvalRegression(input), null, 2);
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
@@ -119,7 +119,7 @@ export function ApprovalReplay() {
         </p>
         <p>
           Try <strong>Two owners</strong>, then <strong>Shift change</strong>. Which approvals still
-          count?
+          count? <a href="#approval-check">Compare 288 histories</a>
         </p>
       </header>
       <div class="approval-presets" role="group" aria-label="Try a history">

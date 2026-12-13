@@ -22,6 +22,10 @@ CorpOS lets a platform team test an approval rule against a simulated company da
 
 The exercise uses fictional identities. No sign-in, API access or model key is needed.
 
+### Compare a rule before rollout
+
+[Try 288 synthetic histories](https://safetymp.github.io/CorpOS/#approval-check). A ticket that trusts the opening roster approves 120 restarts that CorpOS would keep pending. Select **Ignore stop** to find 36 approvals that agree but produce a different execution outcome. Download the challenges to compare a proposed rule offline, then [replay one disagreement](docs/guides/approval-replay.md#compare-another-rule) in the simulator. No live service or model is required.
+
 ### Trace Ada’s handoff through the simulator
 
 Should Support trace the payment or ask Operations to restart billing?

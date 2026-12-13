@@ -2,6 +2,7 @@ import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { parseSelection, workspaceLink, type Selection } from "./case-selection";
 import { TechnicalGuide } from "./TechnicalGuide";
+import { ApprovalComparison } from "./ApprovalComparison";
 import { BillingCase } from "./BillingCase";
 import "./styles.css";
 
@@ -427,7 +428,8 @@ function App() {
   const consoleRoute = route === "#ops" || route === "#governor";
   return (
     <>
-      <div hidden={consoleRoute || route === "#guide"}>
+      {route === "#approval-check" && <ApprovalComparison />}
+      <div hidden={consoleRoute || route === "#guide" || route === "#approval-check"}>
         <BillingCase
           selection={selection}
           change={change}
