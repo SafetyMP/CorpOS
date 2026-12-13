@@ -428,7 +428,11 @@ function App() {
   return (
     <>
       <div hidden={consoleRoute || route === "#guide"}>
-        <BillingCase selection={selection} change={change} />
+        <BillingCase
+          selection={selection}
+          change={change}
+          showReplay={!route || route === "#approval"}
+        />
       </div>
       {route === "#guide" && <TechnicalGuide selection={selection} change={change} />}
       {consoleRoute && <OpsConsole tab={route === "#ops" ? "ops" : "governor"} />}

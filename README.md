@@ -1,8 +1,8 @@
 # CorpOS
 
-CorpOS simulates one day at a company. Support hands a refund to Finance, Finance asks Operations to check a shared billing service, and a human reviewer decides whether to authorize a restart. Each handoff records who owns the work and which actions they can take.
+CorpOS lets a platform team test an approval rule against a simulated company day. Replay a billing restart across two votes. Change the roster, try two labels for the same person or stop execution after approval. Compare each outcome with the ticket and save a repeatable test.
 
-[Open Ada’s case](https://safetymp.github.io/CorpOS/) · [Quick start](#quick-start) · [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md)
+[Replay the votes](https://safetymp.github.io/CorpOS/#approval) · [Open Ada’s case](https://safetymp.github.io/CorpOS/#case) · [Quick start](#quick-start) · [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md)
 
 [![CI](https://github.com/SafetyMP/CorpOS/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SafetyMP/CorpOS/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/SafetyMP/CorpOS/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/SafetyMP/CorpOS/actions/workflows/codeql.yml)
@@ -12,15 +12,23 @@ CorpOS simulates one day at a company. Support hands a refund to Finance, Financ
 
 ## Demo
 
+### Two votes. How many people?
+
+1. Start with [One owner](https://safetymp.github.io/CorpOS/#approval). The ticket shows Alice and the Support ID. Both belong to Alice.
+2. Select **Two owners**, then **Shift change**. The first vote stays with Alice even when Dana takes over Support. The original ticket and the current roster now give different answers.
+3. Try **Execution stop** to see why an approved restart might never run. Select **Download regression** to [replay the history locally](docs/guides/approval-replay.md) through the simulator.
+
+The exercise uses fictional identities. No sign-in, API access or model key is needed.
+
 Ada’s statement still shows a $49 charge. The refund ledger shows a credit. Should Support trace the payment or ask Operations to restart a service shared by every customer?
 
 ### Trace Ada’s handoff through the simulator
 
-1. [Inspect the case file](https://safetymp.github.io/CorpOS/) and choose a handoff.
+1. [Inspect the case file](https://safetymp.github.io/CorpOS/#case) and choose a handoff.
 2. [Trace the decision](https://safetymp.github.io/CorpOS/#guide) through the approval votes and the gateway’s final policy check.
 3. [Prepare the next shift’s note](docs/guides/shift-handoff.md). Separate the restart result from evidence of recovery, and the refund entry from confirmation of posting.
 
-The public case replays saved simulation records. It never issues a payment or restarts a service.
+The public case combines a browser model with saved simulation records. It never issues a payment or restarts a service.
 
 ## Quick start
 
