@@ -279,10 +279,10 @@ export function Rollout({ view, caseId }: { view: string | null; caseId: string 
           : firstOwner + " and " + secondOwner + " both qualify. Two different people voted.";
   const impact = !same
     ? selected === "pending"
-      ? "This pause delays a valid approval."
+      ? "The blanket pause delays a valid approval, even when both people are on duty."
       : selected === "stopped"
         ? "The manager blocks a restart that your rule approved too soon."
-        : "Your rule allows a restart without enough independent approval."
+        : "The proposed restart risks interrupting payments for everyone. CorpOS keeps billing running until the staffing and voting rules are met."
     : selected === "pending"
       ? "The request stays open."
       : selected === "stopped"
@@ -308,7 +308,7 @@ export function Rollout({ view, caseId }: { view: string | null; caseId: string 
     "Ada’s $49 credit is missing. In CorpOS, software agents pass work between teams. People decide whether to restart billing and risk interrupting payments for every customer.";
   const responsibility =
     selected === "ran"
-      ? "Operations must check that payments work after the restart."
+      ? "Operations must check payments after any restart."
       : selected === "stopped"
         ? "Operations must resolve the manager’s objection before trying again."
         : policy === "freeze"
@@ -461,27 +461,19 @@ export function Rollout({ view, caseId }: { view: string | null; caseId: string 
               </li>
             </ol>
             <div class="ro-result" aria-live="polite">
-              <span class="ro-tag">Your policy</span>
-              <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true">
-                <circle cx="27" cy="27" r="26" fill="currentColor" />
-                <path
-                  fill="var(--canvas)"
-                  d={
-                    selected === "ran"
-                      ? "M21 14l20 13-20 13Z"
-                      : selected === "pending"
-                        ? "M17 15h7v24h-7zM30 15h7v24h-7z"
-                        : "M16 16h22v22H16z"
-                  }
-                />
-              </svg>
-              <strong>{outcome[selected]}</strong>
-              <span>CorpOS · {outcome[results.current]}</span>
+              <div data-proposed={selected}>
+                <span class="ro-tag">Proposed rule</span>
+                <strong>{outcome[selected]}</strong>
+              </div>
+              <div data-safeguard={results.current}>
+                <span class="ro-tag">CorpOS safeguard</span>
+                <strong>{outcome[results.current]}</strong>
+              </div>
             </div>
           </div>
           <div class="ro-brief ro-explain">
             <p aria-live="polite">
-              {explanation} {impact}
+              <strong>{same ? "Rules agree." : "Rules disagree."}</strong> {explanation} {impact}
               <span class="ro-next">
                 {responsibility} {followUp}
               </span>

@@ -45,6 +45,15 @@ try {
     const result = page.locator("[data-rollout]");
     const total = page.locator("[data-rollout-total]");
     assert.match(await result.innerText(), /Restart billing.*Wait for approval/s);
+    assert.equal(await page.locator("[data-proposed]").getAttribute("data-proposed"), "ran");
+    assert.equal(await page.locator("[data-safeguard]").getAttribute("data-safeguard"), "pending");
+    if (width <= 390) {
+      const layout = await page
+        .locator(".ro-edit select")
+        .evaluateAll((controls) => controls.map((c) => c.getBoundingClientRect()));
+      assert.ok(layout[0].bottom <= layout[1].top && layout[1].bottom <= layout[2].top);
+      assert.ok(layout[1].width > width * 0.9);
+    }
     assert.match(
       await total.innerText(),
       /120 requests get approval too soon.*60 restarts without enough votes/s,
