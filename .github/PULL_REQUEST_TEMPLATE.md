@@ -28,4 +28,4 @@
 ## Security
 
 If this change fixes a security vulnerability, **stop** and follow
-[SECURITY.md](../SECURITY.md) instead of opening a public PR.
+[SECURITY.md](SECURITY.md) instead of opening a public PR.

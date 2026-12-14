@@ -31,6 +31,34 @@ try {
         errors.push(r.url());
     });
     await page.goto(site);
+    await page.getByRole("heading", { name: "Who can restart billing?" }).waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const result = page.locator("[data-rollout]");
+    const total = page.locator("[data-rollout-total]");
+    assert.match(await result.innerText(), /Restart billing.*Wait for approval/s);
+    assert.match(await total.innerText(), /120 approvals.*60 premature restarts/s);
+    if (process.env.CORPOS_SCREENSHOT_DIR)
+      await page.screenshot({
+        path: process.env.CORPOS_SCREENSHOT_DIR + "/rollout-" + width + ".png",
+        fullPage: true,
+      });
+    await page.getByRole("button", { name: "Recheck both owners", exact: true }).click();
+    assert.equal(await result.getAttribute("data-rollout"), "pending");
+    await page.getByLabel("Change shift").uncheck();
+    assert.equal(await result.getAttribute("data-rollout"), "ran");
+    await page.getByLabel("Set an execution stop").check();
+    assert.equal(await result.getAttribute("data-rollout"), "stopped");
+    await page.getByRole("button", { name: "Pause every restart", exact: true }).click();
+    assert.match(await total.innerText(), /72 valid approvals wait.*36 of those restarts/s);
+    assert.equal(await result.getAttribute("data-rollout"), "pending");
+    const briefDownload = page.waitForEvent("download");
+    await page.getByRole("link", { name: /Download decision brief/ }).click();
+    const memo = await readFile(await (await briefDownload).path(), "utf8");
+    assert.match(
+      memo,
+      /Pause every restart.*B026.*unchanged roster, stop set.*Approved, then stopped.*72 valid approvals wait/s,
+    );
+    await page.getByRole("link", { name: "Vote replay" }).click();
     await page.getByRole("heading", { name: "Two votes. How many people?" }).waitFor();
     const brief = await page.locator('[data-case-opening="corp"]').innerText();
     assert.match(brief, /\$49 charge.*every customer.*duty lead/s);

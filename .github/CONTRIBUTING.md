@@ -17,8 +17,8 @@ Please also follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Prerequisites
 
-- **Node.js ≥ 22** (see [`.nvmrc`](.nvmrc); CI covers 22 and 24).
-- npm **11.17.0** via Corepack (`packageManager` in [`package.json`](package.json)).
+- **Node.js ≥ 22** (see [`.nvmrc`](../.nvmrc); CI covers 22 and 24).
+- npm **11.17.0** via Corepack (`packageManager` in [`package.json`](../package.json)).
   Required for enforceable `allowScripts` / `strict-allow-scripts`.
 
 ## Setup
@@ -47,9 +47,9 @@ npm run audit:verify
 
 ## Architecture rules (must respect)
 
-- Workspaces: firm logic in [`packages/core`](packages/core), MCP knowledge in
-  [`packages/mcp-knowledge`](packages/mcp-knowledge), HTTP in
-  [`apps/api`](apps/api), ops UI in [`apps/console`](apps/console).
+- Workspaces: firm logic in [`packages/core`](../packages/core), MCP knowledge in
+  [`packages/mcp-knowledge`](../packages/mcp-knowledge), HTTP in
+  [`apps/api`](../apps/api), ops UI in [`apps/console`](../apps/console).
 - **ToolGateway** is the sole chokepoint for consequential tools; unknown tools
   fail closed.
 - Do **not** introduce Express or `better-sqlite3` (enforced by the harness).
@@ -59,12 +59,12 @@ npm run audit:verify
 ## Decisions
 
 Non-trivial architectural decisions are recorded as ADRs in
-[`docs/adr/README.md`](docs/adr/README.md). If your change introduces or reverses
+[`docs/adr/README.md`](../docs/adr/README.md). If your change introduces or reverses
 a decision, add or update an ADR.
 
 ## Screenshots
 
-If you change the ops console layout materially, regenerate the [operator captures](docs/assets/README.md):
+If you change the ops console layout materially, regenerate the [operator captures](../docs/assets/README.md):
 
 ```bash
 npm run build && npm run start   # or PORT=3100 npm run start
@@ -81,15 +81,15 @@ npm run screenshots              # see docs/assets/README.md
 
 ## OSS supply-chain health
 
-| Check                 | Where                                                                |
-| --------------------- | -------------------------------------------------------------------- |
-| **OpenSSF Scorecard** | [`.github/workflows/scorecard.yml`](.github/workflows/scorecard.yml) |
-| **CodeQL**            | [`.github/workflows/codeql.yml`](.github/workflows/codeql.yml)       |
-| **Dependabot**        | [`.github/dependabot.yml`](.github/dependabot.yml)                   |
-| **Local verify**      | `./scripts/harness/verify.sh`                                        |
-| **Local adversarial** | `./scripts/harness/adversarial.sh`                                   |
+| Check                 | Where                                                                   |
+| --------------------- | ----------------------------------------------------------------------- |
+| **OpenSSF Scorecard** | [`.github/workflows/scorecard.yml`](../.github/workflows/scorecard.yml) |
+| **CodeQL**            | [`.github/workflows/codeql.yml`](../.github/workflows/codeql.yml)       |
+| **Dependabot**        | [`.github/dependabot.yml`](../.github/dependabot.yml)                   |
+| **Local verify**      | `./scripts/harness/verify.sh`                                           |
+| **Local adversarial** | `./scripts/harness/adversarial.sh`                                      |
 
 ## License
 
 By contributing, you agree that your contributions are licensed under the
-[Apache License 2.0](LICENSE).
+[Apache License 2.0](../LICENSE).

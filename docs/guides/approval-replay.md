@@ -4,6 +4,26 @@
 
 A ticket shows two approvals to restart the billing service. Before the second vote, the shift changes. Does the person who cast the first vote still have authority? A platform lead can test that question without calling a live service.
 
+## Choose a rollout rule
+
+[Open the operations simulation](https://safetymp.github.io/CorpOS/). A director needs to limit unauthorized service changes without delaying legitimate work. Compare the same two votes under three proposed rules.
+
+1. **Trust the ticket** uses the original owners. On ticket B027, Alice leaves before Bob votes. The original ticket still permits a restart.
+2. **Recheck both owners** counts only voters who remain eligible. B027 waits for another vote. Clear **Change shift** to keep Alice eligible and allow the restart on B025.
+3. **Pause every restart** leaves B025 waiting too. Set the execution stop and switch back to the owner check. B026 has valid approval, but the stop blocks the run.
+
+**Download decision brief** records this example and the comparison for a rollout meeting. The chart always covers every combination of six first votes, six second votes, four roster events and two stop states. Changing the example never filters that population.
+
+| Rule | Early approvals | Premature runs | Valid approvals delayed | Valid runs delayed | Valid runs completed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Trust the ticket | 120 | 60 | 0 | 0 | 36 |
+| Pause every restart | 0 | 0 | 72 | 36 | 0 |
+| Recheck both owners | 0 | 0 | 0 | 0 | 36 |
+
+A stop prevents half the premature approvals from becoming runs. Similarly, half the delayed approvals faced a stop anyway. The owner check defines the reference, so agreement with itself is by construction. The [calculation](../../packages/core/src/rollout.ts) measures exposure in an enumerated test set. It does not estimate incident frequency, actual downtime or savings.
+
+[Open Policy Agent](https://github.com/open-policy-agent/opa) evaluates policy and [OpenFGA](https://github.com/openfga/openfga) models permissions through relationships. CorpOS supplies a specific acceptance test for a billing workflow across changes of ownership and final execution stops. A team can compare exported observations from its own implementation using the CSV method below. The demo runs neither external engine.
+
 ## Read the result
 
 Choose two vote labels from the three fictional owners and their three agent IDs. Select the roster event between them. A Support ID resolves to Alice initially. If Dana takes over Support, a **new** vote under that ID belongs to Dana. Alice's **earlier** vote remains Alice's. It loses eligibility when she leaves the roster.

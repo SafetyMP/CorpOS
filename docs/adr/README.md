@@ -1,7 +1,7 @@
 # Architecture decision records
 
-Numbered ADRs for CorpOS. Non-trivial changes that introduce or reverse a
-decision should add or update an ADR (see [CONTRIBUTING.md](../../CONTRIBUTING.md)).
+Start with the [simulation scope](simulation-scope.md) for the design rationale. Non-trivial changes that introduce or reverse a
+decision should add or update an ADR (see [CONTRIBUTING.md](../../.github/CONTRIBUTING.md)).
 
 | ADR | Title |
 | --- | --- |

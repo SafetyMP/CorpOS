@@ -14,6 +14,12 @@ theorem stop_does_not_grant_quorum (pool pair : Bool) :
     decide pool pair true = .stopped ↔ pool = true ∧ pair = true := by
   cases pool <;> cases pair <;> decide
 
+-- A stop changes execution, preserving the approval disagreement.
+theorem premature_pair (ticket pool pair : Bool) :
+    (decide true ticket false = .ran ∧ decide pool pair false = .pending) ↔
+    (decide true ticket true = .stopped ∧ decide pool pair true = .pending) := by
+  cases ticket <;> cases pool <;> cases pair <;> decide
+
 -- Only the validity of a distinct pair is supplied, not the identity resolver.
 def Outcome.label : Outcome → String
   | .pending => "pending" | .stopped => "stopped" | .ran => "ran"

@@ -34,5 +34,5 @@ compete as a general agent graph.
 2. **Deepen** work-contract semantics and PDP/PEP evidence (receipts, deny
    paths, HITL default-off, audit chain).
 
-See also [ADR-11](adr/0011-provider-strategy.md), [ADR-15](adr/0015-company-day-orchestrator-workload.md),
-[ADR-17](adr/0017-governance-pdp-pep.md).
+See also [ADR-11](0011-provider-strategy.md), [ADR-15](0015-company-day-orchestrator-workload.md),
+[ADR-17](0017-governance-pdp-pep.md).

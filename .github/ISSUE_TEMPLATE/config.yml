@@ -4,7 +4,7 @@ contact_links:
     url: https://github.com/SafetyMP/CorpOS/security/advisories/new
     about: Report privately via GitHub Security Advisories — never post undisclosed vulnerabilities as public issues.
   - name: Contributing guide
-    url: https://github.com/SafetyMP/CorpOS/blob/main/CONTRIBUTING.md
+    url: https://github.com/SafetyMP/CorpOS/blob/main/.github/CONTRIBUTING.md
     about: Local setup, harness verify, and pull request expectations.
   - name: Thesis / product intent
     url: https://github.com/SafetyMP/CorpOS/blob/main/docs/future-of-the-firm.md

@@ -5,8 +5,8 @@ policy gates, and humans who Approve / Reject / Kill. It is not an agent
 orchestration framework (not LangGraph, not CrewAI). LLM calls are optional
 actors inside the sim (`CORPOS_ALLOW_LIVE=1`) and must never run in CI.
 
-Factory / corporate-site overlay: [`docs/factory-overlay.md`](docs/factory-overlay.md).
-Positioning: [`docs/DESIGN-PIVOT.md`](docs/DESIGN-PIVOT.md).
+Factory / corporate-site overlay: [`docs/maintainers/site-contract.md`](docs/maintainers/site-contract.md).
+Positioning: [`docs/adr/simulation-scope.md`](docs/adr/simulation-scope.md).
 
 ## Commands
 
@@ -37,7 +37,7 @@ A change is not done until `./scripts/harness/verify.sh` is green.
 - **Never live LLM in CI.** Default provider is `SimulationProvider`.
   `CORPOS_ALLOW_LIVE` and `OPENROUTER_API_KEY` must stay unset in verify and CI.
 - Do not add LangGraph, CrewAI, or other graph/crew runtimes to “keep up.”
-  See [`docs/DESIGN-PIVOT.md`](docs/DESIGN-PIVOT.md).
+  See [`docs/adr/simulation-scope.md`](docs/adr/simulation-scope.md).
 - Do not introduce Express or `better-sqlite3`.
 - Never commit secrets, `*.db`, `.env`, or `dist/`.
 

@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thanks for reporting a bug. Include commands you ran and their output when possible.
-        CorpOS is a reference implementation — see [SECURITY.md](https://github.com/SafetyMP/CorpOS/blob/main/SECURITY.md).
+        CorpOS is a reference implementation — see [SECURITY.md](https://github.com/SafetyMP/CorpOS/blob/main/.github/SECURITY.md).
 
   - type: textarea
     id: description
