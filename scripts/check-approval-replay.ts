@@ -36,27 +36,30 @@ try {
     const result = page.locator("[data-rollout]");
     const total = page.locator("[data-rollout-total]");
     assert.match(await result.innerText(), /Restart billing.*Wait for approval/s);
-    assert.match(await total.innerText(), /120 approvals.*60 premature restarts/s);
+    assert.match(
+      await total.innerText(),
+      /120 requests get approval too soon.*60 restarts without enough votes/s,
+    );
     if (process.env.CORPOS_SCREENSHOT_DIR)
       await page.screenshot({
         path: process.env.CORPOS_SCREENSHOT_DIR + "/rollout-" + width + ".png",
         fullPage: true,
       });
-    await page.getByRole("button", { name: "Recheck both owners", exact: true }).click();
+    await page.getByRole("button", { name: "Check who’s on duty", exact: true }).click();
     assert.equal(await result.getAttribute("data-rollout"), "pending");
     await page.getByLabel("Change shift").uncheck();
     assert.equal(await result.getAttribute("data-rollout"), "ran");
-    await page.getByLabel("Set an execution stop").check();
+    await page.getByLabel("Manager blocks restart before the second vote").check();
     assert.equal(await result.getAttribute("data-rollout"), "stopped");
     await page.getByRole("button", { name: "Pause every restart", exact: true }).click();
-    assert.match(await total.innerText(), /72 valid approvals wait.*36 of those restarts/s);
+    assert.match(await total.innerText(), /72 requests have enough votes.*36 needless delays/s);
     assert.equal(await result.getAttribute("data-rollout"), "pending");
     const briefDownload = page.waitForEvent("download");
     await page.getByRole("link", { name: /Download decision brief/ }).click();
     const memo = await readFile(await (await briefDownload).path(), "utf8");
     assert.match(
       memo,
-      /Pause every restart.*B026.*unchanged roster, stop set.*Approved, then stopped.*72 valid approvals wait/s,
+      /Pause every restart.*B026.*Alice stays on duty, manager blocks the restart.*Approved but blocked.*72 requests have enough votes/s,
     );
     await page.getByRole("link", { name: "Vote replay" }).click();
     await page.getByRole("heading", { name: "Two votes. How many people?" }).waitFor();

@@ -8,19 +8,19 @@ A ticket shows two approvals to restart the billing service. Before the second v
 
 [Open the operations simulation](https://safetymp.github.io/CorpOS/). A director needs to limit unauthorized service changes without delaying legitimate work. Compare the same two votes under three proposed rules.
 
-1. **Trust the ticket** uses the original owners. On ticket B027, Alice leaves before Bob votes. The original ticket still permits a restart.
-2. **Recheck both owners** counts only voters who remain eligible. B027 waits for another vote. Clear **Change shift** to keep Alice eligible and allow the restart on B025.
-3. **Pause every restart** leaves B025 waiting too. Set the execution stop and switch back to the owner check. B026 has valid approval, but the stop blocks the run.
+1. Select **Use the original staff list**. In case B027, Alice leaves before Bob votes. The original list still counts Alice’s vote, allowing a restart.
+2. **Check who’s on duty** counts only voters who remain eligible. B027 waits for another vote. Clear **Change shift** to keep Alice eligible and allow the restart on B025.
+3. **Pause every restart** leaves B025 waiting too. Turn on **Manager blocks restart** before the second vote and switch back to **Check who’s on duty**. In B026, both votes count but the manager prevents a restart.
 
-**Download decision brief** records this example and the comparison for a rollout meeting. The chart always covers every combination of six first votes, six second votes, four roster events and two stop states. Changing the example never filters that population.
+Select **Download decision brief** to save the example and the comparison for a team meeting. The chart always covers all 288 cases. Each combines one of six first votes, six second votes and four staffing situations. Each combination appears twice, with and without a manager’s objection.
 
-| Rule | Early approvals | Premature runs | Valid approvals delayed | Valid runs delayed | Valid runs completed |
+| Rule | Early approvals | Restarts with too few votes | Valid approvals delayed | Needless delays | Restarts with enough votes |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Trust the ticket | 120 | 60 | 0 | 0 | 36 |
+| Use the original staff list | 120 | 60 | 0 | 0 | 36 |
 | Pause every restart | 0 | 0 | 72 | 36 | 0 |
-| Recheck both owners | 0 | 0 | 0 | 0 | 36 |
+| Check who’s on duty | 0 | 0 | 0 | 0 | 36 |
 
-A stop prevents half the premature approvals from becoming runs. Similarly, half the delayed approvals faced a stop anyway. The owner check defines the reference, so agreement with itself is by construction. The [calculation](../../packages/core/src/rollout.ts) measures exposure in an enumerated test set. It does not estimate incident frequency, actual downtime or savings.
+Managers prevent 60 of the 120 early approvals from turning into restarts. They would also have blocked 36 of the 72 requests delayed by pausing every restart. CorpOS defines a valid approval using the on-duty staff list. The [comparison](../../packages/core/src/rollout.ts) counts decisions under that assumption. It does not estimate real outages or savings.
 
 [Open Policy Agent](https://github.com/open-policy-agent/opa) evaluates policy and [OpenFGA](https://github.com/openfga/openfga) models permissions through relationships. CorpOS supplies a specific acceptance test for a billing workflow across changes of ownership and final execution stops. A team can compare exported observations from its own implementation using the CSV method below. The demo runs neither external engine.
 

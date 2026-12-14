@@ -60,20 +60,13 @@
   text-decoration: underline;
   text-decoration-thickness: 2px;
 }
-.ro-heading,
-.ro-board,
-.ro-scale {
-  display: grid;
-  grid-template-columns: 4fr 6fr;
-  gap: 4%;
-}
 .ro-heading {
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  padding: 2rem 0;
+  margin: 1.65rem auto 1.35rem;
+  max-width: 52rem;
+  text-align: center;
 }
 .ro-tag {
-  font: 600 0.76rem/1.3 var(--mono);
+  font: 600 0.76rem/1.35 var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.095em;
   color: var(--signal);
@@ -89,10 +82,9 @@
   text-transform: none;
 }
 .rollout h1 {
-  font-size: clamp(2.6rem, 5.35vw, 4.3rem);
-  line-height: 0.95;
-  letter-spacing: -0.055em;
-  margin-top: 0.4rem;
+  font-size: clamp(2.5rem, 5vw, 4.4rem);
+  letter-spacing: -0.052em;
+  margin: 0.28rem 0 0.68rem;
 }
 .rollout h1 span {
   color: var(--signal);
@@ -100,170 +92,193 @@
 .rollout h2 {
   font-size: clamp(1.5rem, 2.35vw, 1.9rem);
 }
-.ro-heading strong {
-  color: var(--text);
-}
 .rollout p {
   margin: 0;
 }
 .ro-heading p {
-  font-size: clamp(1.04rem, 1.48vw, 1.23rem);
+  font-size: clamp(1rem, 1.4vw, 1.13rem);
   color: var(--muted);
-  line-height: 1.48;
+  text-wrap: balance;
 }
-.ro-board {
-  gap: 0;
-  background: #1d1e22;
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  overflow: hidden;
-}
-.ro-ticket,
-.ro-choice {
-  padding: clamp(1.2rem, 2.4vw, 2rem);
-}
-.ro-ticket {
-  background-color: #25262b;
-  background-image: radial-gradient(#393b42 0.8px, transparent 0.8px);
-  background-size: 12px 12px;
-  border-right: 1px solid var(--rule);
-}
-.ro-ticket .ro-tag {
-  color: var(--signal);
-}
-.ro-line {
-  justify-content: space-between;
-}
-.ro-ticket ol {
-  padding: 0;
-  margin: 1.55rem 0 1.35rem;
-  list-style: none;
-  display: grid;
-  gap: 1.35rem;
-  position: relative;
-}
-.ro-ticket ol:before {
-  content: "";
-  position: absolute;
-  left: 5rem;
-  top: 1.5rem;
-  bottom: 1.45rem;
-  border-left: 2px dotted #9597a0;
-}
-.ro-ticket li {
-  display: grid;
-  grid-template-columns: 3rem 2.5rem 1fr;
-  gap: 0.75rem;
-  align-items: center;
-  font-size: 0.93rem;
-  color: var(--muted);
-}
-.ro-ticket li span {
-  position: relative;
-  background: #303238;
-  border: 1px solid #7f828b;
-  display: grid;
-  place-items: center;
-  height: 2.5rem;
-  border-radius: 50%;
-  color: var(--signal);
-  font-weight: 650;
-}
-.ro-ticket li:nth-child(2) span {
-  background: var(--signal);
-  color: var(--canvas);
-  border: 0;
-  font-size: 1.4rem;
-}
-.ro-ticket time {
-  font: 0.92rem var(--mono);
-}
-.ro-ticket li strong,
-.ro-ticket label {
-  color: white;
-  display: block;
-  font-size: 1rem;
-  font-weight: 600;
-}
-.ro-ticket label {
-  cursor: pointer;
-  display: flex;
-}
-.ro-ticket label.ro-stop {
-  padding-top: 1.2rem;
-  border-top: 1px solid var(--rule);
-  font-size: 0.93rem;
-  font-weight: 500;
-}
-.ro-ticket input {
-  margin: 0;
-  accent-color: var(--signal);
-  width: 1.2rem;
-  height: 1.2rem;
-  cursor: pointer;
-  flex: none;
-}
-.ro-choice {
-  display: flex;
-  flex-direction: column;
+.ro-heading strong {
+  color: var(--text);
 }
 .ro-policies {
   display: flex;
-  gap: 0.5rem;
-  margin: 0.9rem 0 1.45rem;
+  gap: 0.35rem;
+  width: fit-content;
+  margin: 0 auto 1.25rem;
+  padding: 0.33rem;
+  border: 1px solid #605f6a;
+  background: #202125;
+  border-radius: 3rem;
 }
 .ro-policies button {
-  font: inherit;
   font-weight: 650;
-  font-size: 0.95rem;
-  flex: 1;
-  line-height: 1.25;
-  padding: 0.8rem 0.5rem;
+  line-height: 1.2;
+  font-family: inherit;
+  font-size: 0.98rem;
+  padding: 0.8rem 1.45rem;
   color: var(--text);
-  background: #292b30;
-  border: 1px solid #74767e;
-  border-radius: 3px;
+  background: none;
+  border-radius: 2rem;
 }
 .ro-policies button[aria-pressed="true"] {
   background: var(--signal);
-  border-color: var(--signal);
   color: var(--canvas);
 }
 .ro-policies button:hover {
-  box-shadow: 0 0 0 2px var(--signal);
+  box-shadow: 0 0 0 1px var(--signal);
 }
-.ro-choice .ro-line {
+.ro-timeline {
+  --status: var(--signal);
+  display: grid;
+  grid-template-columns: 4fr 1.25fr;
+  align-items: stretch;
+  padding: 1.5rem 0;
+  background-image: radial-gradient(#3a3b41 0.86px, transparent 0.86px);
+  background-size: 13px 13px;
+  background-color: #1c1d21;
+  border-block: 1px solid var(--rule);
+}
+.ro-timeline[data-rollout="stopped"] {
+  --status: var(--coral);
+}
+.ro-timeline[data-rollout="pending"],
+.ro-timeline[data-rollout="ran"][data-match="false"] {
+  --status: var(--amber);
+}
+.ro-timeline ol {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0;
+  margin: 0;
+}
+.ro-timeline :is(li, label, .ro-result) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0;
+}
+.ro-timeline :is(li, .ro-result) {
+  position: relative;
+  font-size: 0.94rem;
   color: var(--muted);
-  padding: 0.68rem 0;
-  border-bottom: 1px solid var(--rule);
 }
-.ro-choice .ro-line strong {
+.ro-timeline time,
+.ro-result > .ro-tag {
+  font: 650 0.88rem/1.3 var(--mono);
   color: var(--text);
-  font-size: 1.13rem;
-  text-align: right;
+  height: 1.35rem;
 }
-[data-match="false"] .ro-line:first-child strong {
+.ro-timeline li::before,
+.ro-result::before {
+  content: "";
+  position: absolute;
+  top: 3.82rem;
+  left: 0;
+  width: 100%;
+  height: 0.28rem;
+  background: #7c808a;
+}
+.ro-timeline li:first-child::before {
+  left: 50%;
+  width: 50%;
+}
+.ro-timeline li.ro-off::before {
+  background: repeating-linear-gradient(90deg, var(--amber) 0 6px, transparent 6px 12px);
+}
+.ro-timeline li.ro-block::before {
+  background: var(--coral);
+}
+.ro-result::before {
+  width: 50%;
+  background: var(--status);
+}
+.ro-timeline li:last-child::before {
+  background: linear-gradient(90deg, #7c808a 50%, var(--status) 50%);
+}
+.ro-timeline label {
+  cursor: pointer;
+}
+.ro-point,
+.ro-result svg,
+.ro-timeline input {
+  position: relative;
+  width: 3.3rem;
+  height: 3.3rem;
+  margin: 0.95rem 0;
+}
+.ro-point {
+  background: #25262b;
+  border: 0.16rem solid #abadb6;
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 1.4rem;
+}
+.ro-timeline .ro-off .ro-point {
+  border-color: var(--amber);
   color: var(--amber);
 }
-.ro-choice .ro-line strong::before {
+.ro-timeline input {
+  cursor: pointer;
+  appearance: none;
+  width: 4.5rem;
+  height: 2.5rem;
+  margin: 1.35rem 0;
+  background: #35363d;
+  border: 2px solid #9699a1;
+  border-radius: 3rem;
+}
+.ro-timeline input::after {
   content: "";
-  display: inline-block;
-  width: 0.48rem;
-  height: 0.48rem;
-  margin-right: 0.6rem;
+  position: absolute;
+  left: 0.27rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1.75rem;
+  height: 1.75rem;
   border-radius: 50%;
-  vertical-align: 0.12em;
-  background: currentColor;
+  background: white;
 }
-.ro-choice p {
-  margin: 1rem 0;
-  color: var(--muted);
+.ro-timeline input:checked {
+  background: var(--amber);
+  border-color: var(--amber);
 }
-.rollout a.ro-export {
-  align-self: flex-start;
-  margin-top: auto;
-  padding: 0.3rem 0;
-  background: none;
+.ro-timeline .ro-block input {
+  background: var(--coral);
+  border-color: var(--coral);
+}
+.ro-timeline input:checked::after {
+  left: auto;
+  right: 0.27rem;
+  background: var(--canvas);
+}
+.ro-timeline input:hover {
+  outline: 1px solid white;
+  outline-offset: 2px;
+}
+.ro-timeline strong {
+  color: var(--text);
+  font-size: 1.04rem;
+  margin-bottom: 0.2rem;
+  line-height: 1.25;
+}
+.ro-result :is(svg, strong) {
+  color: var(--status);
+}
+.ro-explain {
+  justify-content: space-between;
+}
+.ro-scale {
+  display: grid;
+  grid-template-columns: 4fr 6fr;
+  gap: 4%;
 }
 .ro-scale {
   padding: 1.75rem 0 1.5rem;
@@ -349,27 +364,15 @@
   font-size: 0.9rem;
   margin-top: 1.2rem;
 }
-@media (max-width: 900px) {
-  .ro-heading br {
-    display: none;
+@media (max-width: 970px) {
+  .ro-timeline strong {
+    font-size: 0.94rem;
   }
-  .ro-heading {
-    grid-template-columns: 1fr;
-    gap: 0.8rem;
-    padding: 1.6rem 0;
+  .ro-timeline :is(li, .ro-result) {
+    font-size: 0.84rem;
   }
-  .ro-board {
-    grid-template-columns: 43fr 57fr;
-  }
-  .ro-ticket,
-  .ro-choice {
-    padding: 1.15rem;
-  }
-  .ro-ticket h2 {
-    font-size: 1.45rem;
-  }
-  .ro-ticket ol {
-    gap: 1.7rem;
+  .ro-timeline li {
+    padding-inline: 0.28rem;
   }
   .ro-scale {
     grid-template-columns: 1fr;
@@ -380,6 +383,10 @@
     align-items: flex-start;
     gap: 0.55rem;
   }
+  .ro-policies button {
+    font-size: 0.92rem;
+    padding: 0.7rem 0.9rem;
+  }
 }
 @media (max-width: 740px) {
   .ro-wrap {
@@ -387,6 +394,7 @@
   }
   .rollout nav {
     column-gap: 0.8rem;
+    padding: 0.8rem 0;
   }
   .rollout nav a {
     font-size: 0.8rem;
@@ -399,44 +407,86 @@
     width: 20px;
     height: 20px;
   }
+  .ro-heading {
+    margin: 1rem auto;
+  }
   .ro-heading p {
-    font-size: 1rem;
+    font-size: 0.95rem;
+    text-wrap: pretty;
   }
   .rollout h1 {
-    font-size: clamp(1.68rem, 7.75vw, 2.8rem);
-    margin-top: 0.2rem;
+    font-size: clamp(1.66rem, 7.75vw, 2.8rem);
+    margin: 0.2rem auto 0.5rem;
   }
-  .ro-heading {
-    padding: 1.2rem 0;
-    gap: 0.6rem;
-  }
-  .ro-board {
+  .ro-timeline {
     grid-template-columns: 1fr;
+    gap: 0.95rem;
+    padding: 1rem 0 0.2rem;
   }
-  .ro-ticket {
-    border-right: 0;
-    border-bottom: 1px solid var(--rule);
+  .ro-timeline :is(li, .ro-result) {
+    font-size: 0.8rem;
   }
-  .ro-ticket ol {
-    gap: 0.75rem;
-    margin: 1rem 0;
+  .ro-timeline li strong {
+    font-size: 0.84rem;
   }
-  .ro-ticket label.ro-stop {
-    padding-top: 0.8rem;
+  .ro-timeline .ro-result {
+    background: #26272d;
+    display: grid;
+    grid-template-columns: 3.3rem auto;
+    justify-content: center;
+    gap: 0.12rem 1rem;
+    padding: 0.8rem;
+    text-align: left;
+  }
+  .ro-result .ro-tag {
+    font-size: 0.7rem;
+    height: auto;
+  }
+  .ro-result svg {
+    grid-row: 1/4;
+    grid-column: 1;
+    margin: 0;
+  }
+  .ro-result strong {
+    font-size: 1.18rem;
+    margin-bottom: 0;
+  }
+  .ro-result::before {
+    display: none;
+  }
+  .ro-timeline li:last-child::before {
+    width: 50%;
+    background: #7c808a;
+  }
+  .ro-timeline input {
+    width: 3.5rem;
+    height: 2rem;
+    margin: 1.6rem 0;
+  }
+  .ro-timeline input::after {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+  .ro-point {
+    height: 2.3rem;
+    width: 2.3rem;
+    font-size: 1rem;
+    margin: 1.45rem 0;
   }
   .ro-policies {
-    gap: 0.42rem;
-    margin: 0.6rem 0 0.9rem;
+    border-radius: 0.5rem;
+    gap: 0.25rem;
+    margin-bottom: 0.9rem;
   }
   .ro-policies button {
     font-size: 0.86rem;
-    padding: 0.65rem 0.2rem;
+    flex: 1;
+    line-height: 1.25;
+    padding: 0.55rem 0.22rem;
+    border-radius: 0.25rem;
   }
-  .ro-choice .ro-line strong {
-    font-size: 1rem;
-  }
-  .ro-choice .ro-line {
-    font-size: 0.9rem;
+  .ro-brief {
+    padding: 1rem 0;
   }
   .rollout .ro-chart .ro-line {
     gap: 0.4rem;
@@ -451,14 +501,16 @@
   .rollout nav {
     gap: 0.55rem;
   }
-  .ro-ticket,
-  .ro-choice {
-    padding: 0.95rem;
+  .ro-timeline :is(li, li strong) {
+    font-size: 0.76rem;
   }
-  .ro-ticket li {
-    font-size: 0.84rem;
+  .ro-timeline li {
+    padding-inline: 0.15rem;
   }
-  .ro-ticket .ro-tag {
-    font-size: 0.66rem;
+  .ro-timeline :is(time, .ro-tag) {
+    font-size: 0.76rem;
+  }
+  .ro-policies button {
+    font-size: 0.8rem;
   }
 }

@@ -6,7 +6,7 @@
 
 ## Demo
 
-Choose a rule, change the shift and set a stop. Compare the result on one ticket and across 288 synthetic histories. Trusting the original ticket leads to 60 premature restarts. Pausing every request delays 36 valid runs. Download a decision brief and [test a proposed policy](docs/guides/approval-replay.md) against the same cases.
+Choose how to count votes. Change who’s on duty or let a manager block the restart. Across 288 example requests, trusting the original staff list allows 60 restarts without enough votes. Pausing every request causes 36 needless delays. Download a decision brief and [test a proposed policy](docs/guides/approval-replay.md) against the same cases.
 
 These counts describe a fixed test set. The browser runs locally with fictional identities, without a login, live payments or service changes.
 

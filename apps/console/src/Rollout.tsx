@@ -4,14 +4,14 @@ import { type ApprovalInput, type Outcome } from "../../../packages/core/src/app
 import "./rollout.css";
 
 const title: Record<Policy, string> = {
-  ticket: "Trust the ticket",
+  ticket: "Use the original staff list",
   freeze: "Pause every restart",
-  current: "Recheck both owners",
+  current: "Check who’s on duty",
 };
 const outcome: Record<Outcome, string> = {
   pending: "Wait for approval",
   ran: "Restart billing",
-  stopped: "Approved, then stopped",
+  stopped: "Approved but blocked",
 };
 const summaries = {
   ticket: rollout("ticket"),
@@ -19,9 +19,9 @@ const summaries = {
   current: rollout("current"),
 };
 const next: Record<Policy, string> = {
-  ticket: "Ask Engineering to recheck eligibility before counting the second vote.",
-  freeze: "Give Operations a way to clear requests with two valid votes and no stop.",
-  current: "Test your own approval service against these cases before a pilot.",
+  ticket: "Ask both teams to confirm who is still on duty when the second vote arrives.",
+  freeze: "Let staff proceed when the right people agree and no manager objects.",
+  current: "Try these cases with your team’s approval process before changing policy.",
 };
 
 export function Rollout() {
@@ -47,58 +47,58 @@ export function Rollout() {
   if (!row) throw Error("Billing history missing");
   const same = selected === results.current;
   const explanation = change
-    ? "Alice left the roster. Dana cannot inherit her vote. Only Bob still counts."
-    : "Alice and Bob are both eligible. Carol is the third available owner.";
+    ? "Dana took over from Alice. Under CorpOS, only Bob’s vote still counts."
+    : "Alice and Bob are both on duty. Carol is also available, so the team meets the staffing requirement.";
   const impact =
     policy === "freeze" && change
-      ? "A blanket pause keeps this request on hold even if a new owner votes."
+      ? "Pausing every restart would keep this request waiting even if Dana also voted yes."
       : selected === "ran" && !same
-        ? "The ticket would allow a restart on one valid vote, risking a service interruption."
+        ? "The original staff list still counts Alice’s vote, risking a payment interruption."
         : selected === "stopped" && !same
-          ? "The stop prevents a run, but the ticket still records an invalid approval."
+          ? "The manager prevents a restart, but the original list still gives credit for Alice’s vote."
           : selected === "pending" && !same
             ? stop
-              ? "The freeze hides a valid approval. The stop would still prevent a restart."
-              : "The freeze delays a restart that meets the rule."
+              ? "Both votes count. The manager would still prevent a restart even if the team approved it."
+              : "Pausing every request delays a restart that has both votes and no objections."
             : selected === "pending"
               ? "Operations needs a new vote before it can restart billing."
               : selected === "stopped"
-                ? "The stop blocks execution even with both approvals."
-                : "The simulated restart runs. Support still needs to trace Ada’s credit.";
+                ? "The manager’s decision prevents a restart even though both people agreed."
+                : "Billing restarts in this example. Support still needs to check whether Ada received her credit.";
   const summary =
     policy === "ticket"
       ? counts.premature +
-        " approvals come too early. Stops catch " +
+        " requests get approval too soon. Managers block " +
         (counts.premature - counts.earlyRuns) +
-        " of them, leaving " +
+        ", leaving " +
         counts.earlyRuns +
-        " premature restarts."
+        " restarts without enough votes."
       : policy === "freeze"
         ? counts.delayed +
-          " valid approvals wait. " +
+          " requests have enough votes but wait for approval. Managers would block half anyway, leaving " +
           counts.blockedRuns +
-          " of those restarts could have run."
-        : "All " +
+          " needless delays."
+        : "The team completes all " +
           counts.validRuns +
-          " eligible restarts without a stop run under the reference rule.";
+          " restarts with enough votes and no manager objection. No restart goes ahead with too few votes.";
   const situation =
     "Ada’s $49 credit hasn’t appeared. Finance asks Operations to check billing. The team proposes restarting the shared service, which could interrupt payments for every customer.";
   const memo = [
-    "CorpOS / Simulated billing rollout",
+    "CorpOS / Billing approval exercise",
     situation,
     "Proposed rule — " + title[policy],
     "Example — " +
       row.id +
       " / Alice votes, " +
-      (change ? "Dana replaces Alice" : "unchanged roster") +
-      (stop ? ", stop set" : ", no stop") +
+      (change ? "Dana replaces Alice" : "Alice stays on duty") +
+      (stop ? ", manager blocks the restart" : ", no manager objection") +
       ", Bob votes",
     "Rule — " + outcome[selected],
     "CorpOS — " + outcome[results.current],
     explanation + " " + impact,
     "",
-    "Across " + counts.total + " synthetic histories",
-    "Rule | Early restarts | Delayed restarts | Valid runs",
+    "Across " + counts.total + " example requests",
+    "Rule | Restarts without enough votes | Needless delays | Restarts with enough votes",
     ...policies.map((p) =>
       [title[p], summaries[p].earlyRuns, summaries[p].blockedRuns, summaries[p].validRuns].join(
         " | ",
@@ -106,8 +106,8 @@ export function Rollout() {
     ),
     summary + " " + next[policy],
     "",
-    "Counts describe synthetic tests only. No measured downtime or customer impact.",
-    "Verification guide — https://github.com/SafetyMP/CorpOS/blob/main/docs/guides/approval-replay.md",
+    "These examples do not measure real interruptions or losses.",
+    "How to check the results — https://github.com/SafetyMP/CorpOS/blob/main/docs/guides/approval-replay.md",
   ].join("\n");
   return (
     <div class="rollout" data-case-opening="corp">
@@ -124,116 +124,112 @@ export function Rollout() {
         </nav>
         <main>
           <div class="ro-heading">
-            <div>
-              <span class="ro-tag">Operations director / Simulation</span>
-              <h1>
-                Who can
-                <br /> restart billing<span>?</span>
-              </h1>
-            </div>
+            <span class="ro-tag">Operations director / Simulation / Case {row.id}</span>
+            <h1>
+              Who can restart billing<span>?</span>
+            </h1>
             <p>
-              {situation} <strong>Should a vote still count when its owner goes off duty?</strong>
+              {situation} <strong>Should Alice’s vote still count after her shift ends?</strong>
             </p>
           </div>
-          <div class="ro-board">
-            <div class="ro-ticket">
-              <div class="ro-line">
-                <h2>Billing restart</h2>
-                <span class="ro-tag">Ticket {row.id}</span>
-              </div>
-              <ol aria-label="Shift timeline">
-                <li>
-                  <time>15:50</time>
-                  <span aria-hidden="true">A</span>
-                  <div>
-                    <strong>Alice votes yes</strong>Support owner
-                  </div>
-                </li>
-                <li>
-                  <time>16:00</time>
-                  <span aria-hidden="true">⇄</span>
-                  <div>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={change}
-                        onChange={(e) => shift(e.currentTarget.checked)}
-                      />
-                      Change shift
-                    </label>
-                    {change ? "Dana replaces Alice" : "Alice stays on duty"}
-                  </div>
-                </li>
-                <li>
-                  <time>16:10</time>
-                  <span aria-hidden="true">B</span>
-                  <div>
-                    <strong>Bob votes yes</strong>Finance owner
-                  </div>
-                </li>
-              </ol>
-              <label class="ro-stop">
-                <input
-                  type="checkbox"
-                  checked={stop}
-                  onChange={(e) => halt(e.currentTarget.checked)}
+          <div class="ro-policies" role="group" aria-label="Choose your approval rule">
+            {policies.map((p) => (
+              <button type="button" key={p} aria-pressed={policy === p} onClick={() => choose(p)}>
+                {title[p]}
+              </button>
+            ))}
+          </div>
+          <div class="ro-timeline" data-rollout={selected} data-match={String(same)}>
+            <ol aria-label="Shift timeline">
+              <li class={change ? "ro-off" : "ro-on"}>
+                <time>15:50</time>
+                <div class="ro-point" aria-hidden="true">
+                  A
+                </div>
+                <strong>Alice votes yes</strong>
+                <span>Support</span>
+              </li>
+              <li class={change ? "ro-off" : "ro-on"}>
+                <time>16:00</time>
+                <label>
+                  <input
+                    type="checkbox"
+                    aria-label="Change shift"
+                    checked={change}
+                    onChange={(e) => shift(e.currentTarget.checked)}
+                  />
+                  <strong>Change shift</strong>
+                </label>
+                <span>{change ? "Dana replaces Alice" : "Alice stays on duty"}</span>
+              </li>
+              <li class={stop ? "ro-block" : "ro-on"}>
+                <time>16:05</time>
+                <label>
+                  <input
+                    type="checkbox"
+                    aria-label="Manager blocks restart before the second vote"
+                    checked={stop}
+                    onChange={(e) => halt(e.currentTarget.checked)}
+                  />
+                  <strong>Manager blocks restart</strong>
+                </label>
+                <span>{stop ? "On" : "Off"}</span>
+              </li>
+              <li class="ro-on">
+                <time>16:10</time>
+                <div class="ro-point" aria-hidden="true">
+                  B
+                </div>
+                <strong>Bob votes yes</strong>
+                <span>Finance</span>
+              </li>
+            </ol>
+            <div class="ro-result" aria-live="polite">
+              <span class="ro-tag">Your policy</span>
+              <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true">
+                <circle cx="27" cy="27" r="26" fill="currentColor" />
+                <path
+                  fill="var(--canvas)"
+                  d={
+                    selected === "ran"
+                      ? "M21 14l20 13-20 13Z"
+                      : selected === "pending"
+                        ? "M17 15h7v24h-7zM30 15h7v24h-7z"
+                        : "M16 16h22v22H16z"
+                  }
                 />
-                Set an execution stop before vote two
-              </label>
+              </svg>
+              <strong>{outcome[selected]}</strong>
+              <span>CorpOS · {outcome[results.current]}</span>
             </div>
-            <div class="ro-choice">
-              <div class="ro-tag" id="ro-rules">
-                Choose a rollout rule
-              </div>
-              <div class="ro-policies" role="group" aria-labelledby="ro-rules">
-                {policies.map((p) => (
-                  <button
-                    type="button"
-                    key={p}
-                    aria-pressed={policy === p}
-                    onClick={() => choose(p)}
-                  >
-                    {title[p]}
-                  </button>
-                ))}
-              </div>
-              <div aria-live="polite" data-rollout={selected} data-match={String(same)}>
-                <div class="ro-line">
-                  <span>Under your rule</span>
-                  <strong>{outcome[selected]}</strong>
-                </div>
-                <div class="ro-line">
-                  <span>Under CorpOS</span>
-                  <strong>{outcome[results.current]}</strong>
-                </div>
-                <p>
-                  {explanation} {impact}
-                </p>
-              </div>
-              <a
-                class="ro-export"
-                download={"billing-rollout-" + row.id + ".txt"}
-                href={"data:text/plain;charset=utf-8," + encodeURIComponent(memo)}
-              >
-                Download decision brief ↓
-              </a>
-            </div>
+          </div>
+          <div class="ro-brief ro-explain">
+            <p aria-live="polite">
+              {explanation} {impact}
+            </p>
+            <a
+              class="ro-export"
+              download={"billing-rollout-" + row.id + ".txt"}
+              href={"data:text/plain;charset=utf-8," + encodeURIComponent(memo)}
+            >
+              Download decision brief ↓
+            </a>
           </div>
           <div class="ro-scale">
             <div>
-              <span class="ro-tag">Rollout comparison / 288 synthetic tickets</span>
+              <span class="ro-tag">Policy comparison / 288 example requests</span>
               <h2>What changes across shifts?</h2>
               <p>
-                CorpOS requires two distinct, eligible voters in a pool of at least three. A stop
-                blocks execution after approval.
+                CorpOS requires at least three people on duty who can approve a restart. Two of them
+                must vote yes. A manager can still block the restart even when both agree.
               </p>
             </div>
             <div class="ro-chart">
               <div class="ro-line" aria-hidden="true">
-                <span>Restart outcomes</span>
-                <span>Early</span>
-                <span>Delayed</span>
-                <span>Valid runs</span>
+                <span>Billing restarts</span>
+                <span>Too few votes</span>
+                <span>Needless delays</span>
+                <span>Enough votes</span>
               </div>
               {policies.map((p) => {
                 const score = summaries[p];
@@ -248,11 +244,11 @@ export function Rollout() {
                       title[p] +
                       ". " +
                       score.earlyRuns +
-                      " early, " +
+                      " restarts with too few votes, " +
                       score.blockedRuns +
-                      " delayed, " +
+                      " needless delays, " +
                       score.validRuns +
-                      " valid runs."
+                      " restarts with enough votes."
                     }
                   >
                     <span>{title[p]}</span>
@@ -272,13 +268,13 @@ export function Rollout() {
             <p>
               {summary} {next[policy]}
             </p>
-            <a href="#approval-check">Compare histories →</a>
+            <a href="#approval-check">Review the cases →</a>
           </div>
           <footer>
-            A restart cannot confirm Ada’s credit. Support still needs to trace the payment. Counts
-            describe this test set only. No live service, payment or measured downtime.{" "}
+            Support still needs to check whether Ada received her credit. These examples do not
+            measure real interruptions or losses.{" "}
             <a href="https://github.com/SafetyMP/CorpOS/blob/main/docs/guides/approval-replay.md">
-              How to verify
+              Check the results
             </a>
           </footer>
         </main>
