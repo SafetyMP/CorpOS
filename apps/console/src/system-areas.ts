@@ -114,6 +114,7 @@ export const areas: Area[] = [
     ],
     checks: [
       check("audit-append"),
+      check("event-stream"),
       check("governance"),
       ["Append model", "formal/AuditAppend.lean"],
     ],

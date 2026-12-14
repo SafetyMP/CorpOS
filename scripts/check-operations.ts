@@ -110,8 +110,9 @@ try {
       throw e;
     } finally {
       await page.close();
-      server.close();
-      if ("closeAllConnections" in server) server.closeAllConnections();
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
       company.close();
     }
   }
@@ -121,7 +122,3 @@ try {
 } finally {
   await browser.close();
 }
-
-// The local SSE handler keeps a heartbeat timer after disconnect. All assertions
-// and cleanup above must finish before ending this standalone test process.
-process.exit();

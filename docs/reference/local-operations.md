@@ -6,7 +6,7 @@ The [example environment](local.env.example) documents optional settings. Export
 
 ## Exercise the connected console
 
-After building, `corepack npm run dev` prints the [operations URL](http://localhost:3000/#ops). This console reads the local API. The public Pages site runs the browser exercise only.
+Follow the [disposable console setup](../../README.md#connected-console) to build with a local-only test token. The server prints the [operations URL](http://localhost:3000/#ops). Select **Run company day** there to populate this server. The command-line scenario uses its own in-memory database. The public Pages site runs the browser exercise only.
 
 - **Connected.** The header identifies the provider and enforcement mode. **Refresh records** reads the current queue, contracts, trust scores, spending and governance evidence. **Governor** shows the audit check, decision summaries, tool inventory and recent in-memory spans. Collector delivery is unverified.
 - **Protected operator actions.** **Review history** shows deliberation for the selected request. Approval and rejection use the server-bound identity. After rejecting, the same session can submit a reason to appeal the latest eligible rejection once. The original deadline still applies. Refreshing the page clears this local shortcut. The API remains authoritative. A single operator cannot supply two independent votes.

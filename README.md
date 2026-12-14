@@ -2,7 +2,7 @@
 
 CorpOS is a TypeScript reference implementation of a company-day simulator. It persists work contracts, routes tool calls through policy checks and pauses consequential actions for human review. Use it to test what happens when agents hand work across teams and the people authorized to approve it change mid-task.
 
-[Quick start](#quick-start) · [Architecture](#architecture) · [Developer tools](#developer-tools) · [Verification](#verification) · [Documentation](docs/README.md)
+[Quick start](#quick-start) · [Connected console](#connected-console) · [Architecture](#architecture) · [Developer tools](#developer-tools) · [Verification](#verification) · [Documentation](docs/README.md)
 
 ## Demo
 
@@ -23,7 +23,16 @@ corepack npm test
 
 The scenario creates an in-memory company. Expect `"ok": true`, `"handoffs": 2` and `"awaitingExceptions": 1`. The simulated refund stays on the ledger while the billing restart waits for review.
 
-Run `corepack npm run dev` to serve the API and [local operations console](http://localhost:3000/#ops). Dashboard mutations require a bearer token by default. See [local operations and API examples](docs/reference/local-operations.md).
+## Connected console
+
+The CLI scenario exits with its own in-memory company. It does **not** populate the server. For a disposable local simulator, use an isolated development machine and keep live integrations off.
+
+1. For console actions, export a fresh, throwaway `DASHBOARD_API_TOKEN` in your shell. Run `VITE_DASHBOARD_API_TOKEN="$DASHBOARD_API_TOKEN" corepack npm run build -w @corpos/console`. **Anyone who can read the built JavaScript can use this token.** Never use a real credential or publish this build.
+2. In that shell, run `CORPOS_DB=:memory: corepack npm run dev`. Open [Operations](http://localhost:3000/#ops) and select **Run company day**. The API checks the bearer before creating the server’s own contracts and review queue.
+3. Expand **Review history** for a request. The server binds decisions and appeals to `DASHBOARD_OPERATOR_ID` and `DASHBOARD_TENANT_ID`. One operator cannot meet a two-owner quorum by repeating a vote. **Review traces** compares rules on recent completed tasks. **Governor** shows audit status, tool inventory, decisions and spans.
+4. Stop the server, discard the token and rebuild without either token variable before sharing any assets. See the [operator guide](docs/reference/local-operations.md#exercise-the-connected-console) and [connected browser test](scripts/check-operations.ts).
+
+The [event stream](apps/api/src/app.ts) at `GET /api/events` begins with a snapshot of agents, pending requests and recent events. It forwards new events and sends a heartbeat immediately, then about every 15 seconds. Leaving the connected console closes its subscription. A disconnect cancels that client’s timer and listener while other clients continue. The [process-local buffer](packages/core/src/events.ts) holds up to 200 events and resets on a new company day. Use **Refresh records** for current server state. [Disconnect regression](test/event-stream.test.ts).
 
 ## Architecture
 
@@ -49,8 +58,6 @@ The four npm workspaces share a [TypeScript core](packages/core/src/index.ts). S
 | Operations          | [Preact console](apps/console/src/main.tsx) uses `#ops` for the live simulator timeline and queue and `#governor` for governance, [inventory](docs/aibom.json) and audit status. [Server-sent events](packages/core/src/events.ts) stream changes.                                                                                                   | [Shared simulator](test/governance.test.ts)                                            |
 | Telemetry           | [GenAI spans](packages/core/src/otel.ts) stay in memory. Optional OTLP export is best effort. [Control mappings](docs/reference/governance-crosswalk.md) are educational.                                                                                                                                                                            | [Local probes](scripts/harness/adversarial-run.mjs)                                    |
 | Model and knowledge | [SimulationProvider](packages/core/src/llm.ts) scripts the day. An explicitly configured HTTP provider can send requests externally. With `withMcp`, the [client](packages/core/src/mcp-client.ts) invokes a [stdio search server](packages/mcp-knowledge/src/server.ts). [Elicitation](packages/core/src/elicitation.ts) polls the exception queue. | [MCP subprocess](test/company-day.test.ts) · [Elicitation](test/governance-r3.test.ts) |
-
-**Connected operator workflow.** In `#ops`, expand **Review history** on a pending exception to see deliberation and the review deadline. A rejected request can be appealed once from this session. **Review traces** compares a rule against recent completed tasks from the event stream. This experimental comparison leaves active policy unchanged. **Governor** shows recorded decisions, audit status, the tool inventory and recent spans. See the [connected console guide](docs/reference/local-operations.md#exercise-the-connected-console) and [browser regression](scripts/check-operations.ts).
 
 ### Browser models
 
