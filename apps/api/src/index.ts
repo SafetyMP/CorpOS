@@ -23,5 +23,5 @@ app.use("/*", serveStatic({ root: consoleDist }));
 
 const port = Number(process.env.PORT ?? 3000);
 serve({ fetch: app.fetch, port }, () => {
-  console.log(`CorpOS ops console on http://localhost:${port} (mode=${mode})`);
+  console.log(`CorpOS ops console on http://localhost:${port}/#ops (mode=${mode})`);
 });
