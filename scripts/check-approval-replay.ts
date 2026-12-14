@@ -61,7 +61,49 @@ try {
       memo,
       /Pause every restart.*B026.*Alice stays on duty, manager blocks the restart.*Approved but blocked.*72 requests have enough votes/s,
     );
-    await page.getByRole("link", { name: "Vote replay" }).click();
+    const details = page.locator(".ro-detail");
+    assert.match(memo, /software agents.*Support still owes Ada/s);
+    assert.equal(await page.locator('.rollout a[href^="#"]:not([href^="#rollout"])').count(), 0);
+    await page.getByRole("link", { name: "Customer case" }).click();
+    await details.getByRole("heading", { name: "What happened to Ada’s credit?" }).waitFor();
+    assert.match(await details.innerText(), /bank posted/);
+    await page.getByRole("link", { name: "Technical details" }).click();
+    await details.getByRole("heading", { name: "How the two votes were counted" }).waitFor();
+    assert.match(await details.innerText(), /B026.*Pause every restart.*Approved but blocked/s);
+    assert.equal(await details.locator(".ro-steps li").count(), 6);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (process.env.CORPOS_SCREENSHOT_DIR)
+      await page.screenshot({
+        path: process.env.CORPOS_SCREENSHOT_DIR + "/details-" + width + ".png",
+        fullPage: true,
+      });
+    await details.getByRole("link", { name: /Inspect all 288/ }).click();
+    const example = page.getByLabel("Example request");
+    await example.waitFor();
+    assert.equal(await example.inputValue(), "B026");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    assert.equal(await example.inputValue(), "B027");
+    await page.getByRole("button", { name: "Previous", exact: true }).click();
+    assert.equal(await example.inputValue(), "B026");
+    await example.selectOption("B288");
+    assert.match(await details.innerText(), /B288/);
+    assert.ok(await page.getByRole("button", { name: "Next", exact: true }).isDisabled());
+    const results = page.waitForEvent("download");
+    await details.getByRole("link", { name: /Download all 288/ }).click();
+    assert.equal(
+      await readFile(await (await results).path(), "utf8"),
+      challengeCsv(() => "pending"),
+    );
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await details.getByRole("link", { name: /Return to shift timeline/ }).click();
+    await details.waitFor({ state: "detached" });
+    assert.equal(await result.getAttribute("data-rollout"), "pending");
+    assert.equal(await total.getAttribute("data-rollout-total"), "freeze");
+    assert.ok(await page.getByLabel("Manager blocks restart before the second vote").isChecked());
+    await page.getByRole("link", { name: /Review the cases/ }).click();
+    await example.waitFor();
+    assert.equal(await example.inputValue(), "B026");
+    await page.goto(site + "/#approval");
     await page.getByRole("heading", { name: "Two votes. How many people?" }).waitFor();
     const brief = await page.locator('[data-case-opening="corp"]').innerText();
     assert.match(brief, /\$49 charge.*every customer.*duty lead/s);
@@ -194,6 +236,11 @@ try {
     }
     await page.getByRole("link", { name: "Approval replay", exact: true }).click();
     await page.locator("#approval-title").waitFor();
+    for (const route of ["approval", "case", "guide", "approval-check"]) {
+      await page.goto(site + "/#" + route);
+      await page.getByRole("link", { name: "← Shift timeline", exact: true }).click();
+      await result.waitFor();
+    }
     assert.deepEqual(errors, []);
     await page.close();
   }

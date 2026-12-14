@@ -1,6 +1,12 @@
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { evaluatePolicy, policies, rollout, type Policy } from "../../../packages/core/src/rollout";
-import { type ApprovalInput, type Outcome } from "../../../packages/core/src/approval-replay";
+import { challengeCsv } from "../../../packages/core/src/approval-comparison";
+import {
+  replayApproval,
+  type ApprovalInput,
+  type Outcome,
+} from "../../../packages/core/src/approval-replay";
+import { requests } from "./billing-observations";
 import "./rollout.css";
 
 const title: Record<Policy, string> = {
@@ -24,7 +30,123 @@ const next: Record<Policy, string> = {
   current: "Try these cases with your team’s approval process before changing policy.",
 };
 
-export function Rollout() {
+const detailTitles = {
+  customer: "What happened to Ada’s credit?",
+  evidence: "How the two votes were counted",
+  cases: "Review the 288 requests",
+};
+
+type CaseRow = ReturnType<typeof rollout>["rows"][number];
+
+function VoteRecord({ entry, policy }: { entry: CaseRow; policy: Policy }) {
+  const { input } = entry;
+  const votes = replayApproval(input);
+  const describe = {
+    none: "Same staff on duty",
+    replace: "Dana takes over from Alice",
+    withdraw: "Carol loses approval rights",
+    combine: "Alice also takes over Finance",
+  };
+  return (
+    <div class="ro-record">
+      <span class="ro-tag">
+        Case {entry.id} / {describe[input.change]}
+      </span>
+      <dl>
+        <div>
+          <dt>First vote</dt>
+          <dd>
+            {input.first} · {votes.original}{" "}
+            {votes.retained ? "still qualifies" : "no longer qualifies"}
+          </dd>
+        </div>
+        <div>
+          <dt>Second vote</dt>
+          <dd>
+            {input.second} · {votes.atReview ?? "no eligible voter"}
+          </dd>
+        </div>
+        <div>
+          <dt>On duty</dt>
+          <dd>
+            {votes.distinct} of 2 required votes · {votes.eligible.length} of 3 required staff
+          </dd>
+        </div>
+        <div>
+          <dt>Manager’s decision</dt>
+          <dd>{input.stop ? "Block the restart" : "No objection"}</dd>
+        </div>
+        <div>
+          <dt>{title[policy]}</dt>
+          <dd>{outcome[entry.proposed]}</dd>
+        </div>
+        <div>
+          <dt>CorpOS</dt>
+          <dd>{outcome[entry.reference]}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+function Cases({ policy, current }: { policy: Policy; current: CaseRow }) {
+  const rows = summaries[policy].rows;
+  const [id, select] = useState(current.id);
+  const entry = rows.find((item) => item.id === id) ?? current;
+  const i = rows.indexOf(entry);
+  return (
+    <>
+      <p>
+        Compare any request under your rule and the on-duty rule. Your timeline above stays on case{" "}
+        {current.id}.
+      </p>
+      <div class="ro-pager">
+        <button type="button" disabled={i === 0} onClick={() => select(rows[i - 1].id)}>
+          Previous
+        </button>
+        <select
+          aria-label="Example request"
+          value={entry.id}
+          onChange={(e) => select(e.currentTarget.value)}
+        >
+          {rows.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.id}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          disabled={i === rows.length - 1}
+          onClick={() => select(rows[i + 1].id)}
+        >
+          Next
+        </button>
+      </div>
+      <div aria-live="polite">
+        <VoteRecord entry={entry} policy={policy} />
+      </div>
+      <a
+        download={"billing-" + policy + ".csv"}
+        href={
+          "data:text/csv;charset=utf-8," +
+          encodeURIComponent(challengeCsv((input) => evaluatePolicy(input)[policy]))
+        }
+      >
+        Download all 288 results ↓
+      </a>
+    </>
+  );
+}
+
+export function Rollout({ view }: { view: string | null }) {
+  const detail = view === "customer" || view === "evidence" || view === "cases" ? view : null;
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!detail || !panel.current) return;
+    panel.current.focus({ preventScroll: true });
+    panel.current.scrollIntoView({ block: "nearest" });
+  }, [detail]);
   const [policy, choose] = useState<Policy>("ticket");
   const [change, shift] = useState(true);
   const [stop, halt] = useState(false);
@@ -64,7 +186,7 @@ export function Rollout() {
               ? "Operations needs a new vote before it can restart billing."
               : selected === "stopped"
                 ? "The manager’s decision prevents a restart even though both people agreed."
-                : "Billing restarts in this example. Support still needs to check whether Ada received her credit.";
+                : "With no objection, Operations can restart billing.";
   const summary =
     policy === "ticket"
       ? counts.premature +
@@ -82,10 +204,20 @@ export function Rollout() {
           counts.validRuns +
           " restarts with enough votes and no manager objection. No restart goes ahead with too few votes.";
   const situation =
-    "Ada’s $49 credit hasn’t appeared. Finance asks Operations to check billing. The team proposes restarting the shared service, which could interrupt payments for every customer.";
+    "Ada’s $49 credit is missing. In CorpOS, software agents pass work between teams. People decide whether to restart billing and risk interrupting payments for every customer.";
+  const responsibility =
+    selected === "ran"
+      ? "Operations must check that payments work after the restart."
+      : selected === "stopped"
+        ? "Operations must resolve the manager’s objection before trying again."
+        : policy === "freeze"
+          ? "The director must lift the pause before Operations can proceed."
+          : "Operations must ask someone else on duty to vote.";
+  const followUp = "Support still owes Ada confirmation that her credit arrived.";
   const memo = [
     "CorpOS / Billing approval exercise",
     situation,
+    "Support assigns the refund to Finance. Finance asks Operations to check billing. That request alone does not authorize a restart.",
     "Proposed rule — " + title[policy],
     "Example — " +
       row.id +
@@ -96,6 +228,7 @@ export function Rollout() {
     "Rule — " + outcome[selected],
     "CorpOS — " + outcome[results.current],
     explanation + " " + impact,
+    responsibility + " " + followUp,
     "",
     "Across " + counts.total + " example requests",
     "Rule | Restarts without enough votes | Needless delays | Restarts with enough votes",
@@ -119,8 +252,8 @@ export function Rollout() {
             </svg>
             CorpOS
           </strong>
-          <a href="#case">Customer case</a>
-          <a href="#approval">Vote replay</a>
+          <a href="#rollout?view=customer">Customer case</a>
+          <a href="#rollout?view=evidence">Technical details</a>
         </nav>
         <main>
           <div class="ro-heading">
@@ -132,6 +265,17 @@ export function Rollout() {
               {situation} <strong>Should Alice’s vote still count after her shift ends?</strong>
             </p>
           </div>
+          <ol class="ro-handoffs" aria-label="How agents pass the work between teams">
+            <li>
+              <strong>Support</strong> requests a refund
+            </li>
+            <li>
+              <strong>Finance</strong> asks for a billing check
+            </li>
+            <li>
+              <strong>Operations</strong> proposes a restart
+            </li>
+          </ol>
           <div class="ro-policies" role="group" aria-label="Choose your approval rule">
             {policies.map((p) => (
               <button type="button" key={p} aria-pressed={policy === p} onClick={() => choose(p)}>
@@ -206,6 +350,9 @@ export function Rollout() {
           <div class="ro-brief ro-explain">
             <p aria-live="polite">
               {explanation} {impact}
+              <span class="ro-next">
+                {responsibility} {followUp}
+              </span>
             </p>
             <a
               class="ro-export"
@@ -215,6 +362,70 @@ export function Rollout() {
               Download decision brief ↓
             </a>
           </div>
+          {detail && (
+            <div
+              class="ro-detail"
+              id={"rollout?view=" + detail}
+              ref={panel}
+              tabIndex={-1}
+              role="region"
+              aria-labelledby="ro-detail-title"
+            >
+              <h2 id="ro-detail-title">{detailTitles[detail]}</h2>
+              {detail === "customer" && (
+                <>
+                  <p>
+                    At 09:05 Ada reported that the $49 charge was still on her statement. Finance
+                    recorded a refund, but the team has no confirmation that her bank posted it.
+                  </p>
+                  <p>
+                    <strong>Support</strong> should trace that payment before issuing another
+                    refund. <strong>Operations</strong> should check whether other customers are
+                    seeing failures. Even if both voters agree to restart billing, someone still
+                    needs to confirm whether Ada received her money.
+                  </p>
+                </>
+              )}
+              {detail === "evidence" && (
+                <>
+                  <p>
+                    CorpOS checks whether both voters still have authority when the second vote
+                    arrives. Two names on the request can represent the same person. The team needs
+                    two different voters among at least three eligible people. A manager can block
+                    an approved restart.
+                  </p>
+                  <VoteRecord entry={row} policy={policy} />
+                  <h3>How agents transfer responsibility</h3>
+                  <p>
+                    Finance delegates a service check. The Operations agent needs separate approval
+                    for the restart. These six steps come from the scripted company day.
+                  </p>
+                  <ol class="ro-steps">
+                    {requests.map((request) => (
+                      <li key={request.action}>
+                        <strong>
+                          {request.team} · {request.action}
+                        </strong>{" "}
+                        <code>{request.tool}</code>
+                        <br />
+                        {request.evidence}
+                      </li>
+                    ))}
+                  </ol>
+                  <p>
+                    This browser model uses fictional people. The test set combines six first-vote
+                    labels, six second-vote labels, four staff changes and two manager decisions. It
+                    never contacts a billing service.
+                  </p>
+                  <a href="#rollout?view=cases">Inspect all 288 requests →</a>
+                </>
+              )}
+              {detail === "cases" && <Cases key={row.id} current={row} policy={policy} />}
+              <a class="ro-return" href="#rollout">
+                ↑ Return to shift timeline
+              </a>
+            </div>
+          )}
           <div class="ro-scale">
             <div>
               <span class="ro-tag">Policy comparison / 288 example requests</span>
@@ -268,14 +479,12 @@ export function Rollout() {
             <p>
               {summary} {next[policy]}
             </p>
-            <a href="#approval-check">Review the cases →</a>
+            <a href="#rollout?view=cases">Review the cases →</a>
           </div>
           <footer>
-            Support still needs to check whether Ada received her credit. These examples do not
-            measure real interruptions or losses.{" "}
-            <a href="https://github.com/SafetyMP/CorpOS/blob/main/docs/guides/approval-replay.md">
-              Check the results
-            </a>
+            The timeline simulates a decision. No money moves and no billing service restarts. These
+            examples do not measure real interruptions or losses.{" "}
+            <a href="#rollout?view=evidence">Check the results</a>
           </footer>
         </main>
       </div>

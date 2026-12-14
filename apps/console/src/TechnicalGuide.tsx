@@ -28,7 +28,7 @@ export function TechnicalGuide({ selection, change }: CaseProps) {
     <div class="mandate">
       <div class="desk-wrap">
         <nav class="desk-nav" aria-label="Case trace navigation">
-          <strong>CorpOS</strong>
+          <a href="#rollout">← Shift timeline</a>
           <a href={workspaceLink("case", selection)}>← Return to your billing case</a>
         </nav>
         <main>

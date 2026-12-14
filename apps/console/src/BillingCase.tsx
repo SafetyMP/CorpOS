@@ -269,7 +269,7 @@ export function BillingCase({
     <div class="case-page">
       <div class="case-wrap">
         <nav aria-label="Case navigation">
-          <a href="#rollout">CorpOS · Rollout</a>
+          <a href="#rollout">← Shift timeline</a>
           <span class="case-nav-links">
             {showReplay ? (
               <a href="#case">Ada’s shift handoff</a>

@@ -514,3 +514,130 @@
     font-size: 0.8rem;
   }
 }
+.ro-detail {
+  padding: 1.35rem;
+  background: #202125;
+  border-bottom: 1px solid var(--rule);
+  outline: none;
+  scroll-margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.ro-detail:focus-visible {
+  outline: 2px solid var(--signal);
+}
+.ro-detail :is(p, .ro-record, .ro-pager) {
+  margin: 1rem 0;
+}
+.ro-detail p {
+  max-width: 82ch;
+}
+.ro-detail .ro-return {
+  display: block;
+  width: fit-content;
+  margin-top: 1rem;
+}
+.ro-record dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.ro-record dt {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.ro-record dd {
+  margin: 0;
+}
+.ro-pager {
+  display: flex;
+  gap: 0.35rem;
+}
+.ro-pager :is(button, select) {
+  background: #35363d;
+  color: var(--text);
+  border: 1px solid #9597a0;
+  border-radius: 0.35rem;
+  font: inherit;
+  padding: 0.5rem 0.85rem;
+  min-height: 44px;
+}
+.ro-pager button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.ro-pager select:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+@media (max-width: 650px) {
+  .ro-record dl {
+    grid-template-columns: 1fr;
+  }
+  .ro-pager :is(button, select) {
+    padding: 0.3rem 0.5rem;
+    font-size: 0.9rem;
+  }
+  .ro-detail {
+    padding: 1rem;
+  }
+}
+@media (max-width: 400px) {
+  .rollout nav {
+    flex-wrap: wrap;
+  }
+  .rollout nav a {
+    font-size: 0.76rem;
+  }
+}
+.ro-handoffs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  list-style: none;
+  margin: 1rem auto 1.25rem;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+.ro-handoffs strong {
+  color: var(--text);
+}
+.ro-handoffs li + li::before {
+  content: "→";
+  color: var(--signal);
+  margin-right: 1rem;
+}
+.ro-steps {
+  padding-left: 1.5rem;
+}
+.ro-steps li {
+  margin-bottom: 0.7rem;
+  color: var(--muted);
+}
+.ro-steps strong {
+  color: var(--text);
+}
+.ro-steps code {
+  color: var(--signal);
+  overflow-wrap: anywhere;
+}
+.ro-next {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--muted);
+}
+@media (max-width: 790px) {
+  .ro-handoffs {
+    display: block;
+    width: fit-content;
+  }
+  .ro-handoffs li::before,
+  .ro-handoffs li + li::before {
+    content: "→";
+    color: var(--signal);
+    margin-right: 0.75rem;
+  }
+}
