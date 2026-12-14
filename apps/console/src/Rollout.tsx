@@ -1,3 +1,4 @@
+import { SystemMap, jumpTo } from "./SystemMap";
 import { ApprovalSource, SourceLink } from "./ApprovalSource";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { evaluatePolicy, policies, rollout, type Policy } from "../../../packages/core/src/rollout";
@@ -120,7 +121,9 @@ function TechnicalCheck({ entry, policy }: { entry: CaseRow; policy: Policy }) {
   if (!matched) throw Error("Invalid trial");
   return (
     <div class="ro-note">
-      <h3>Technical check · test another vote</h3>
+      <h3 tabIndex={-1} id="corp-trial">
+        Technical check · test another vote
+      </h3>
       <p>
         Change the second account or the manager’s decision in this copy. The director’s case{" "}
         {entry.id} stays unchanged.
@@ -600,7 +603,11 @@ export function Rollout({ view, caseId }: { view: string | null; caseId: string 
                     two different voters among at least three eligible people. A manager can block
                     an approved restart.
                   </p>
+                  <button type="button" class="sys-jump" onClick={() => jumpTo("corp-systems")}>
+                    Explore all 12 systems ↓
+                  </button>
                   <TechnicalCheck key={row.id} entry={row} policy={policy} />
+                  <SystemMap />
                   <VoteRecord entry={row} policy={policy} />
                   <h3>How agents transfer responsibility</h3>
                   <p>

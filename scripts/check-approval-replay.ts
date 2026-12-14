@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
 
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
@@ -85,6 +86,7 @@ try {
     await page.getByRole("button", { name: "Report B", exact: true }).click();
     assert.equal(await page.getByRole("region", { name: "Source for this vote" }).count(), 0);
     assert.equal(await page.locator('a[href^="https://github.com/SafetyMP/CorpOS"]').count(), 0);
+    assert.equal(await page.locator("#corp-systems").count(), 0);
     const result = page.locator("[data-rollout]");
     const total = page.locator("[data-rollout-total]");
     assert.match(await result.innerText(), /Restart billing.*Wait for approval/s);
@@ -221,6 +223,65 @@ try {
         /distinct = 1.*core = "pending"/,
       );
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await button("Explore all 12 systems ↓").click();
+      const systems = p.getByRole("region", { name: "Explore CorpOS systems" });
+      const area = systems.getByLabel("System area", { exact: true });
+      const check = systems.locator("output");
+      await button("Next system").click();
+      assert.match(await check.innerText(), /draft/);
+      await systems.getByLabel("Agent risk limit").selectOption("2");
+      assert.match(await check.innerText(), /approve/);
+      await systems.getByLabel("Seed tool").selectOption({ label: "crm.lookup" });
+      assert.match(await check.innerText(), /allow/);
+      await area.selectOption({ label: "Operations console and HTTP API" });
+      await systems.getByLabel("API route").selectOption({ label: "GET /api/events" });
+      assert.match(await check.innerText(), /15-second heartbeat/);
+      await area.selectOption({ label: "Policy comparison and regression CLI" });
+      assert.match(await check.innerText(), /missedStop = 36/);
+      await systems.getByLabel("Synthetic implementation").selectOption({ label: "Partial run" });
+      assert.match(await check.innerText(), /missing = 240.*unknown = 24/);
+      await area.selectOption({ label: "Delegation and enforcement" });
+      assert.match(await check.innerText(), /deny · L2/);
+      await systems.getByLabel("Enforcement mode").selectOption("audit");
+      assert.match(await check.innerText(), /would deny.*allow · L2/s);
+      await systems.evaluate((el) => el.scrollIntoView({ block: "start" }));
+      assert.equal(await area.locator("option").count(), 12);
+      for (const value of await area
+        .locator("option")
+        .evaluateAll((items) => items.map((item) => item.getAttribute("value")))) {
+        assert.ok(value);
+        await area.selectOption(value);
+        const refs = await systems.getByRole("link").evaluateAll((anchors) =>
+          anchors.map((a) => ({
+            href: a.getAttribute("href"),
+            rel: a.getAttribute("rel"),
+            target: a.getAttribute("target"),
+          })),
+        );
+        assert.ok(refs.length >= 3);
+        for (const ref of refs) {
+          assert.ok(ref.href?.startsWith(repository + "/blob/main/"));
+          assert.equal(ref.rel, "noopener noreferrer");
+          assert.equal(ref.target, "_blank");
+          const path = ref.href?.slice((repository + "/blob/main/").length);
+          assert.ok(path && existsSync(new URL("../" + path, import.meta.url)), path);
+        }
+        if (await systems.locator("[data-system=api]").count()) {
+          const routes = [
+            ...readFileSync(new URL("../apps/api/src/app.ts", import.meta.url), "utf8").matchAll(
+              /app\.(get|post)\("([^"]+)"/g,
+            ),
+          ].map((m) => m[1].toUpperCase() + " " + m[2]);
+          assert.deepEqual(
+            await systems.getByLabel("API route").locator("option").allTextContents(),
+            routes,
+          );
+        }
+        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      }
+      await area.selectOption("0");
+      await button("↑ Back to the vote trial").click();
+      assert.equal(await trial.getAttribute("data-trial"), "B009");
       await button("Restore original votes").click();
       assert.match(
         await source.locator("[data-replay-output]").innerText(),
