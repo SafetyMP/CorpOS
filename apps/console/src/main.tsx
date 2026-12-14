@@ -1,5 +1,5 @@
 import { render } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import { parseSelection, workspaceLink, type Selection } from "./case-selection";
 import { TechnicalGuide } from "./TechnicalGuide";
 import { ApprovalComparison } from "./ApprovalComparison";
@@ -219,7 +219,8 @@ function OpsConsole({ tab }: { tab: "ops" | "governor" }) {
       <header>
         <div>
           <p class="eyebrow">
-            CorpOS · <a href="#case">Billing case</a> · <a href="#guide">Technical reference</a>
+            <a href="#rollout">← Shift timeline</a> · <a href="#case">Billing case</a> ·{" "}
+            <a href="#guide">Technical reference</a>
           </p>
           <h1>Autonomous company ops</h1>
           <p class="lede">
@@ -418,7 +419,7 @@ function App() {
     window.history.replaceState(window.history.state, "", next);
     setHash(next);
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
     const navigate = () => {
       setHash(window.location.hash);
       window.scrollTo(0, 0);
@@ -426,7 +427,8 @@ function App() {
     window.addEventListener("hashchange", navigate);
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
-  if (!route || route === "#rollout") return <Rollout />;
+  if (!route || route === "#rollout")
+    return <Rollout view={new URLSearchParams(hash.split("?")[1]).get("view")} />;
   const consoleRoute = route === "#ops" || route === "#governor";
   return (
     <>

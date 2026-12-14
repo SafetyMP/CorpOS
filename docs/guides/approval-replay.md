@@ -1,6 +1,6 @@
 # Replaying the billing restart
 
-[Try the case](https://safetymp.github.io/CorpOS/#approval) · [Follow the payment and service evidence](https://safetymp.github.io/CorpOS/#case) · [Run the company day](../../README.md#quick-start)
+[Try the timeline](https://safetymp.github.io/CorpOS/) · [Follow the handoffs](https://safetymp.github.io/CorpOS/#rollout?view=evidence) · [Run the company day](../../README.md#quick-start)
 
 A ticket shows two approvals to restart the billing service. Before the second vote, the shift changes. Does the person who cast the first vote still have authority? A platform lead can test that question without calling a live service.
 
@@ -24,7 +24,13 @@ Managers prevent 60 of the 120 early approvals from turning into restarts. They 
 
 [Open Policy Agent](https://github.com/open-policy-agent/opa) evaluates policy and [OpenFGA](https://github.com/openfga/openfga) models permissions through relationships. CorpOS supplies a specific acceptance test for a billing workflow across changes of ownership and final execution stops. A team can compare exported observations from its own implementation using the CSV method below. The demo runs neither external engine.
 
+### Keep the decision in view
+
+Open **Customer case** to see why Support still needs to trace the payment. **Technical details** shows how the two votes count under the selected policy and how agents handed work from Support to Finance to Operations. **Review the cases** lets you inspect all 288 examples without changing the timeline. The CSV export covers the selected policy. **Return to shift timeline** keeps your choices on this page. Reloading starts a fresh exercise.
+
 ## Read the result
+
+The [individual replay](https://safetymp.github.io/CorpOS/#approval) and [payment investigation](https://safetymp.github.io/CorpOS/#case) are separate exercises for testing other voters and checking the service evidence. Follow **Shift timeline** to return to the director’s exercise.
 
 Choose two vote labels from the three fictional owners and their three agent IDs. Select the roster event between them. A Support ID resolves to Alice initially. If Dana takes over Support, a **new** vote under that ID belongs to Dana. Alice's **earlier** vote remains Alice's. It loses eligibility when she leaves the roster.
 

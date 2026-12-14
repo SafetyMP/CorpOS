@@ -26,7 +26,7 @@ export function ApprovalComparison() {
     <div class="case-page">
       <div class="case-wrap">
         <nav aria-label="Approval comparison">
-          <a href="#rollout">CorpOS · Rollout</a>
+          <a href="#rollout">← Shift timeline</a>
           <a href="#approval">Approval replay</a>
         </nav>
         <main class="approval-lab">

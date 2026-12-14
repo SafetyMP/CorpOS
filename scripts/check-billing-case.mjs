@@ -20,8 +20,7 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(`http://127.0.0.1:${address.port}`);
-    await page.getByRole("link", { name: "Customer case" }).click();
+    await page.goto(`http://127.0.0.1:${address.port}/#case`);
     await page.getByRole("heading", { name: "One credit. Three teams.", exact: true }).waitFor();
     assert.equal(
       await page.locator(".investigation-receipt,.probe-chart,.case-reading").count(),
