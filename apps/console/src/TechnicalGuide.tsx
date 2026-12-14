@@ -240,7 +240,7 @@ export function TechnicalGuide({ selection, change }: CaseProps) {
             <p>
               Run from <SourceLink>SafetyMP/CorpOS ↗</SourceLink>
             </p>
-            <code>npx vitest run test/billing-observations.test.ts</code>
+            <code>corepack npm test -- test/billing-observations.test.ts</code>
           </details>
           <div class="trace-links">
             <a href={workspaceLink("guide", selection)}>Bookmark this comparison</a>

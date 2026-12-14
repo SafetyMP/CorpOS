@@ -83,6 +83,8 @@ try {
     await page.getByRole("button", { name: "Report A", exact: true }).click();
     assert.match(await page.locator("[data-route=incident]").innerText(), /usual range/);
     await page.getByRole("button", { name: "Report B", exact: true }).click();
+    assert.equal(await page.getByRole("region", { name: "Source for this vote" }).count(), 0);
+    assert.equal(await page.locator('a[href^="https://github.com/SafetyMP/CorpOS"]').count(), 0);
     const result = page.locator("[data-rollout]");
     const total = page.locator("[data-rollout-total]");
     assert.match(await result.innerText(), /Restart billing.*Wait for approval/s);

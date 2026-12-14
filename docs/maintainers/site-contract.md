@@ -22,5 +22,7 @@ The corporate handoff fixes scope. The site manager assigns ADRs; site specialis
 operations excellence reviews current evidence. Work in isolated roots, never edit
 corporate approval state, and never self-approve.
 
-Site id: `corpos`. Prior Cursor Harness v4 is under `_archives/harness-v4/`.
+Site id: `corpos`. The [prior Cursor Harness v4](../history/harness-v4/20260717T192824Z/README.md) is inactive.
+
+Historical delivery records are preserved under [site delivery](../history/site-delivery/dossier.md) and [revision 3](../history/site-delivery-r3/receipt.json). These record the revisions tested at capture time.
 `POST /api/company-day` ignores `autoApproveException`. Tests pass that flag only to the in-process `runCompanyDay` helper.

@@ -22,4 +22,4 @@
 
 ## Maintenance
 
-[Contributing](../.github/CONTRIBUTING.md) · [Project context](maintainers/project-context.md) · [Site contract](maintainers/site-contract.md) · [Historical operator captures](assets/README.md)
+[Contributing](../.github/CONTRIBUTING.md) · [Project context](maintainers/project-context.md) · [Site contract and historical receipts](maintainers/site-contract.md) · [Historical operator captures](assets/README.md)

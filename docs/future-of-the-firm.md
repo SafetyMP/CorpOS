@@ -21,7 +21,7 @@ The [MCP server](../packages/mcp-knowledge/src/server.ts) handles knowledge sear
 
 ## Providers and stack
 
-The default `SimulationProvider` supplies scripted calls for CI and local runs. A live model requires both `CORPOS_ALLOW_LIVE=1` and `OPENROUTER_API_KEY`. Only then does the provider report `live`. Keep both unset for verification. See the [provider decision](adr/0011-provider-strategy.md).
+The default `SimulationProvider` supplies scripted calls for CI and local runs. The [provider resolver](../packages/core/src/llm.ts) can construct an HTTP client when a key and live mode are configured. Keep `OPENROUTER_API_KEY`, `CORPOS_ALLOW_LIVE` and `CORPOS_PROVIDER` unset for verification. See the [provider decision](adr/0011-provider-strategy.md).
 
 The Node.js workspaces use TypeScript, Hono, Drizzle with libSQL, the MCP TypeScript SDK and Vite with Preact. [Architecture decisions](adr/README.md) record the stack choices and [simulation boundaries](adr/simulation-scope.md).
 
