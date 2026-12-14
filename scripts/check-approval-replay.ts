@@ -83,6 +83,8 @@ try {
     await page.getByRole("button", { name: "Report A", exact: true }).click();
     assert.match(await page.locator("[data-route=incident]").innerText(), /usual range/);
     await page.getByRole("button", { name: "Report B", exact: true }).click();
+    assert.equal(await page.getByRole("region", { name: "Source for this vote" }).count(), 0);
+    assert.equal(await page.locator('a[href^="https://github.com/SafetyMP/CorpOS"]').count(), 0);
     const result = page.locator("[data-rollout]");
     const total = page.locator("[data-rollout-total]");
     assert.match(await result.innerText(), /Restart billing.*Wait for approval/s);
@@ -183,10 +185,51 @@ try {
         await trial.innerText(),
         /Trial B009.*1 distinct eligible vote.*CorpOS → Wait for approval/s,
       );
+      const source = p.getByRole("region", { name: "Source for this vote" });
+      await source.waitFor();
+      const links = await source.getByRole("link").evaluateAll((anchors) =>
+        anchors.map((a) => ({
+          href: a.getAttribute("href"),
+          target: a.getAttribute("target"),
+          rel: a.getAttribute("rel"),
+        })),
+      );
+      const repository = "https://github.com/SafetyMP/CorpOS";
+      assert.deepEqual(
+        links.map((link) => link.href),
+        [
+          repository,
+          ...[
+            "packages/core/src/approval-replay.ts",
+            "packages/core/src/rollout.ts",
+            "packages/core/src/company.ts",
+            "packages/core/src/gateway.ts",
+            "test/approval-replay.test.ts",
+            "scripts/replay-approval.ts",
+          ].map((file) => repository + "/blob/main/" + file),
+        ],
+      );
+      assert.ok(
+        links.every(({ target, rel }) => target === "_blank" && rel === "noopener noreferrer"),
+      );
+      assert.match(
+        await source.locator("[data-replay-input]").innerText(),
+        /second: "agent_support".*stop: false/s,
+      );
+      assert.match(
+        await source.locator("[data-replay-output]").innerText(),
+        /distinct = 1.*core = "pending"/,
+      );
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await button("Restore original votes").click();
+      assert.match(
+        await source.locator("[data-replay-output]").innerText(),
+        /distinct = 2.*core = "stopped"/,
+      );
       assert.match(await trial.innerText(), /B018.*Approved but blocked/s);
       await link(/Return to shift timeline/).click();
       await trial.waitFor({ state: "detached" });
+      assert.equal(await source.count(), 0);
       assert.equal(await timeline.getAttribute("data-history"), "B018");
       await link(/Brief the next shift/).click();
       await p.getByLabel("Billing report").selectOption("clear");
@@ -252,6 +295,9 @@ try {
       await page.getByRole("button", { name: "See evidence" }).click();
       assert.equal(await page.evaluate(() => document.activeElement?.id), "approval-details");
     }
+    await page.getByText("How to verify this result", { exact: true }).click();
+    await page.getByRole("region", { name: "Source for this vote" }).waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     const second = page.getByRole("combobox", { name: "Second vote" });
     await second.selectOption("agent_finance");
     await outcomes(["ran", "ran", "ran"]);

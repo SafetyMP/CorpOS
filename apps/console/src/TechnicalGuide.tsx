@@ -1,3 +1,4 @@
+import { SourceLink } from "./ApprovalSource";
 import { ActorTrace } from "./ActorTrace";
 import {
   serviceCaptures,
@@ -13,7 +14,6 @@ import {
   type Selection,
 } from "./case-selection";
 
-const source = "https://github.com/SafetyMP/CorpOS/blob/main/";
 export function TechnicalGuide({ selection, change }: CaseProps) {
   const panel = selection.panel;
   const rows = replay(selection);
@@ -209,8 +209,8 @@ export function TechnicalGuide({ selection, change }: CaseProps) {
                   )}
                 </p>
                 <p>
-                  The <a href={source + "packages/core/src/audit.ts"}>audit verifier</a> recomputes
-                  the hash chain to check the sequence of recorded events.
+                  The <SourceLink file="packages/core/src/audit.ts">audit verifier</SourceLink>{" "}
+                  recomputes the hash chain to check the sequence of recorded events.
                 </p>
               </details>
               <p class="desk-hint">
@@ -223,20 +223,24 @@ export function TechnicalGuide({ selection, change }: CaseProps) {
             <summary>Implementation, evidence and reproduction</summary>
             <p>
               The actor lanes reconstruct six requests in the{" "}
-              <a href={source + "packages/core/src/company-day.ts"}>company-day script</a>. Finance
-              stages and settles the refund. Ops pauses for human approval. The{" "}
-              <a href={source + "packages/core/src/company.ts"}>exception handler</a> counts
-              eligible voters. The <a href={source + "packages/core/src/gateway.ts"}>gateway</a>{" "}
-              rechecks authority immediately before effect.
+              <SourceLink file="packages/core/src/company-day.ts">company-day script</SourceLink>.
+              Finance stages and settles the refund. Ops pauses for human approval. The{" "}
+              <SourceLink file="packages/core/src/company.ts">exception handler</SourceLink> counts
+              eligible voters. The{" "}
+              <SourceLink file="packages/core/src/gateway.ts">gateway</SourceLink> rechecks
+              authority immediately before effect.
             </p>
             <p>
               The customer report, service samples and pilot economics are authored examples. The
               browser displays saved example outcomes. The{" "}
-              <a href={source + "test/billing-observations.test.ts"}>reproduction test</a> reruns
-              each trial and checks the votes, restart receipts and retained ledger entry against a
-              fresh simulator run.
+              <SourceLink file="test/billing-observations.test.ts">reproduction test</SourceLink>{" "}
+              reruns each trial and checks the votes, restart receipts and retained ledger entry
+              against a fresh simulator run.
             </p>
-            <code>npx vitest run test/billing-observations.test.ts</code>
+            <p>
+              Run from <SourceLink>SafetyMP/CorpOS ↗</SourceLink>
+            </p>
+            <code>corepack npm test -- test/billing-observations.test.ts</code>
           </details>
           <div class="trace-links">
             <a href={workspaceLink("guide", selection)}>Bookmark this comparison</a>

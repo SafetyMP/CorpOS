@@ -29,7 +29,7 @@ Lean generates the service recommendation table used by core and the browser. It
 
 ```sh
 npx tsx scripts/record-shift-handoff.ts
-npx vitest run test/shift-handoff*.test.ts
+corepack npm test -- test/shift-handoff*.test.ts
 npm run verify:lean
 npm run build -w @corpos/console -- --base ./
 node scripts/check-shift-handoff.mjs

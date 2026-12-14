@@ -1,5 +1,7 @@
 # Governance crosswalk
 
+[Documentation](../README.md) · [Tool inventory](../aibom.json) · [Authorization code](../../packages/core/src/authz.ts)
+
 This educational mapping describes the simulation. It provides no certification.
 
 ## NIST AI RMF

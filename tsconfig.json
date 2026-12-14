@@ -1,9 +1,29 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/core" },
-    { "path": "packages/mcp-knowledge" },
-    { "path": "apps/api" },
-    { "path": "apps/console" }
-  ]
+    {
+      "path": "packages/core"
+    },
+    {
+      "path": "packages/mcp-knowledge"
+    },
+    {
+      "path": "apps/api"
+    },
+    {
+      "path": "apps/console"
+    }
+  ],
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "declaration": true,
+    "sourceMap": true,
+    "resolveJsonModule": true
+  }
 }

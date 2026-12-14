@@ -1,3 +1,4 @@
+import { ApprovalSource, SourceLink } from "./ApprovalSource";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { evaluatePolicy, policies, rollout, type Policy } from "../../../packages/core/src/rollout";
 import { DirectorHandoff, type Service } from "./DirectorHandoff";
@@ -174,6 +175,7 @@ function TechnicalCheck({ entry, policy }: { entry: CaseRow; policy: Policy }) {
                 : "Both voters qualify and no one blocked the restart."}
         </p>
       </div>
+      <ApprovalSource input={trial} votes={votes} />
     </div>
   );
 }
@@ -603,7 +605,15 @@ export function Rollout({ view, caseId }: { view: string | null; caseId: string 
                   <h3>How agents transfer responsibility</h3>
                   <p>
                     Finance delegates a service check. The Operations agent needs separate approval
-                    for the restart. These six steps come from the scripted company day.
+                    for the restart. The{" "}
+                    <SourceLink file="apps/console/src/billing-observations.ts">
+                      browser fixture
+                    </SourceLink>{" "}
+                    reconstructs six requests from the{" "}
+                    <SourceLink file="packages/core/src/company-day.ts">
+                      company-day script
+                    </SourceLink>
+                    .
                   </p>
                   <ol class="ro-steps">
                     {requests.map((request) => (

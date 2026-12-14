@@ -30,8 +30,8 @@
     "dev": "npm run dev -w @corpos/api",
     "start": "npm run start -w @corpos/api",
     "scenario": "npm run scenario -w @corpos/api",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "vitest run --config test/vitest.config.ts",
+    "test:watch": "vitest --config test/vitest.config.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -75,5 +75,13 @@
     "fast-uri": "3.1.9",
     "qs": "6.16.1",
     "proxy-addr": "2.0.8"
+  },
+  "prettier": {
+    "semi": true,
+    "singleQuote": false,
+    "tabWidth": 2,
+    "trailingComma": "all",
+    "printWidth": 100,
+    "endOfLine": "lf"
   }
 }

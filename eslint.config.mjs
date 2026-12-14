@@ -12,7 +12,7 @@ export default tseslint.config(
       "**/node_modules/**",
       "_legacy_src/**",
       "_legacy_test/**",
-      "_archives/**",
+      "docs/history/harness-v4/**",
       "scripts/**/*.mjs",
     ],
   },

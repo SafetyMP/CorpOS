@@ -1,3 +1,4 @@
+import { SourceLink } from "./ApprovalSource";
 import { useMemo, useState } from "preact/hooks";
 import {
   examples,
@@ -162,6 +163,20 @@ export function ApprovalComparison() {
                 Change one fact to see what would happen under a different rule. The example above
                 reports a simulated comparison only.
               </p>
+              <details>
+                <summary>Trace this comparison in code</summary>
+                <p>
+                  In <SourceLink>SafetyMP/CorpOS ↗</SourceLink>,{" "}
+                  <SourceLink file="packages/core/src/approval-handoff.ts">
+                    approvalHandoff
+                  </SourceLink>{" "}
+                  compares the synthetic observation with the reference for {row.id}. See{" "}
+                  <SourceLink file="test/approval-handoff.test.ts">
+                    approval-handoff.test.ts
+                  </SourceLink>
+                  .
+                </p>
+              </details>
             </section>
           </div>
         </main>
