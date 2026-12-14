@@ -1,6 +1,6 @@
 # CorpOS
 
-**Which approval rule would you trust for a shared billing restart?** A customer disputes $49. Two people vote to restart billing, but one leaves the shift before the second vote. CorpOS lets operations and engineering teams test how approval rules handle that change before applying them to live work.
+**Which approval rule would you trust for a shared billing restart?** When Ada’s $49 credit goes missing, Finance asks Operations to check billing. The team proposes a restart that could interrupt payments for everyone. One of the two voters goes off duty before the second vote. CorpOS lets operations and engineering teams test how approval rules handle that change before applying them to live work.
 
 [Try the rollout simulation](https://safetymp.github.io/CorpOS/) · [Documentation](docs/README.md) · [Contributing](.github/CONTRIBUTING.md)
 

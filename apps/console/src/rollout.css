@@ -1,15 +1,19 @@
 .rollout {
-  --teal: #00615a;
-  --sea: #a5eedb;
-  --navy: #102e35;
-  --muted: #485f61;
-  --rule: #c7d4cf;
-  color: var(--navy);
-  background: #f5f5ee;
+  --signal: #d0f86f;
+  --canvas: #131417;
+  --text: #f6f6f4;
+  --muted: #c4c6cc;
+  --rule: #43454d;
+  --amber: #ffc266;
+  --coral: #ff907a;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color: var(--text);
+  background: var(--canvas);
   font:
-    1rem/1.48 "Avenir Next",
-    "Segoe UI",
+    1rem/1.48 "Helvetica Neue",
+    Arial,
     sans-serif;
+  color-scheme: dark;
   min-height: 100vh;
 }
 .ro-wrap {
@@ -33,19 +37,19 @@
   letter-spacing: -0.035em;
 }
 .rollout nav svg {
-  color: var(--teal);
+  color: var(--signal);
 }
 .rollout a,
 .rollout a.ro-export {
   font-size: 0.94rem;
   font-weight: 650;
-  color: var(--teal);
+  color: var(--signal);
   text-decoration: underline;
   text-underline-offset: 0.23em;
   white-space: nowrap;
 }
 .rollout :is(a, button, input):focus-visible {
-  outline: 3px solid #cc672c;
+  outline: 3px solid white;
   outline-offset: 3px;
 }
 .rollout nav a {
@@ -64,60 +68,68 @@
   gap: 4%;
 }
 .ro-heading {
-  grid-template-columns: 1.4fr 1fr;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
-  padding: 2.7rem 0 2rem;
+  padding: 2rem 0;
 }
 .ro-tag {
-  font:
-    600 0.76rem/1.3 "SFMono-Regular",
-    Consolas,
-    monospace;
+  font: 600 0.76rem/1.3 var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.095em;
-  color: var(--teal);
+  color: var(--signal);
 }
 .rollout h1,
 .rollout h2 {
   color: inherit;
-  font-family: Georgia, serif;
+  font-family: inherit;
   margin: 0;
-  font-weight: 400;
+  font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.043em;
   text-transform: none;
 }
 .rollout h1 {
-  font-size: clamp(2.6rem, 5.15vw, 4rem);
+  font-size: clamp(2.6rem, 5.35vw, 4.3rem);
+  line-height: 0.95;
+  letter-spacing: -0.055em;
   margin-top: 0.4rem;
 }
+.rollout h1 span {
+  color: var(--signal);
+}
 .rollout h2 {
-  font-size: clamp(1.75rem, 2.65vw, 2.05rem);
+  font-size: clamp(1.5rem, 2.35vw, 1.9rem);
+}
+.ro-heading strong {
+  color: var(--text);
 }
 .rollout p {
   margin: 0;
 }
 .ro-heading p {
-  font-size: 1.1rem;
-  line-height: 1.55;
+  font-size: clamp(1.04rem, 1.48vw, 1.23rem);
+  color: var(--muted);
+  line-height: 1.48;
 }
 .ro-board {
   gap: 0;
-  background: white;
-  box-shadow: 0 7px 26px #14393e0d;
-  border-radius: 14px;
+  background: #1d1e22;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  overflow: hidden;
 }
 .ro-ticket,
 .ro-choice {
-  padding: clamp(1.3rem, 3vw, 2.45rem);
+  padding: clamp(1.2rem, 2.4vw, 2rem);
 }
 .ro-ticket {
-  background: var(--navy);
-  color: white;
-  border-radius: 14px 0 0 14px;
+  background-color: #25262b;
+  background-image: radial-gradient(#393b42 0.8px, transparent 0.8px);
+  background-size: 12px 12px;
+  border-right: 1px solid var(--rule);
 }
 .ro-ticket .ro-tag {
-  color: var(--sea);
+  color: var(--signal);
 }
 .ro-line {
   justify-content: space-between;
@@ -136,7 +148,7 @@
   left: 5rem;
   top: 1.5rem;
   bottom: 1.45rem;
-  border-left: 1px dashed #84a9a8;
+  border-left: 2px dotted #9597a0;
 }
 .ro-ticket li {
   display: grid;
@@ -144,25 +156,27 @@
   gap: 0.75rem;
   align-items: center;
   font-size: 0.93rem;
-  color: #bcd4d4;
+  color: var(--muted);
 }
 .ro-ticket li span {
   position: relative;
-  background: #2a545a;
+  background: #303238;
+  border: 1px solid #7f828b;
   display: grid;
   place-items: center;
   height: 2.5rem;
   border-radius: 50%;
-  color: var(--sea);
+  color: var(--signal);
   font-weight: 650;
 }
 .ro-ticket li:nth-child(2) span {
-  background: var(--sea);
-  color: var(--navy);
+  background: var(--signal);
+  color: var(--canvas);
+  border: 0;
   font-size: 1.4rem;
 }
 .ro-ticket time {
-  font: 0.92rem monospace;
+  font: 0.92rem var(--mono);
 }
 .ro-ticket li strong,
 .ro-ticket label {
@@ -177,13 +191,13 @@
 }
 .ro-ticket label.ro-stop {
   padding-top: 1.2rem;
-  border-top: 1px solid #45656a;
+  border-top: 1px solid var(--rule);
   font-size: 0.93rem;
   font-weight: 500;
 }
 .ro-ticket input {
   margin: 0;
-  accent-color: var(--sea);
+  accent-color: var(--signal);
   width: 1.2rem;
   height: 1.2rem;
   cursor: pointer;
@@ -205,18 +219,18 @@
   flex: 1;
   line-height: 1.25;
   padding: 0.8rem 0.5rem;
-  color: var(--navy);
-  background: white;
-  border: 1px solid #90aaa7;
-  border-radius: 7px;
+  color: var(--text);
+  background: #292b30;
+  border: 1px solid #74767e;
+  border-radius: 3px;
 }
 .ro-policies button[aria-pressed="true"] {
-  background: var(--teal);
-  border-color: var(--teal);
-  color: white;
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--canvas);
 }
 .ro-policies button:hover {
-  box-shadow: 0 0 0 2px var(--teal);
+  box-shadow: 0 0 0 2px var(--signal);
 }
 .ro-choice .ro-line {
   color: var(--muted);
@@ -224,9 +238,22 @@
   border-bottom: 1px solid var(--rule);
 }
 .ro-choice .ro-line strong {
-  color: var(--navy);
+  color: var(--text);
   font-size: 1.13rem;
   text-align: right;
+}
+[data-match="false"] .ro-line:first-child strong {
+  color: var(--amber);
+}
+.ro-choice .ro-line strong::before {
+  content: "";
+  display: inline-block;
+  width: 0.48rem;
+  height: 0.48rem;
+  margin-right: 0.6rem;
+  border-radius: 50%;
+  vertical-align: 0.12em;
+  background: currentColor;
 }
 .ro-choice p {
   margin: 1rem 0;
@@ -239,7 +266,7 @@
   background: none;
 }
 .ro-scale {
-  padding: 2.5rem 0 1.4rem;
+  padding: 1.75rem 0 1.5rem;
   align-items: center;
 }
 .ro-scale h2 {
@@ -256,7 +283,7 @@
   font: inherit;
   gap: 1rem;
   font-size: 0.92rem;
-  color: var(--navy);
+  color: var(--text);
   text-align: right;
   padding: 0.7rem 0.65rem;
   background: none;
@@ -277,24 +304,35 @@
 .ro-chart button span:first-child {
   font-weight: 650;
 }
+.ro-chart button span:not(:first-child) {
+  font: 650 1.05rem var(--mono);
+  padding-bottom: 0.75rem;
+}
+.ro-chart button span:not(:first-child)::before,
 .ro-chart i {
+  content: "";
   position: absolute;
-  inset: 0 auto 0 0;
-  z-index: -1;
-  background: #f3b096;
-  transition: width 0.18s;
+  inset: auto auto 0 0;
+  width: 100%;
+  height: 0.42rem;
+  background: #41424b;
+}
+.ro-chart i {
+  background: var(--coral);
+  mask: repeating-linear-gradient(to right, black 0 6px, transparent 6px 8px);
 }
 .ro-chart span:nth-child(3) i {
-  background: #efd081;
+  background: var(--amber);
 }
 .ro-chart span:last-child i {
-  background: #82d9c0;
+  background: var(--signal);
 }
 .rollout .ro-chart button[aria-pressed="true"] {
-  background: #dfebe5;
+  background: #2a2d29;
+  box-shadow: inset 3px 0 var(--signal);
 }
 .rollout .ro-chart button:hover {
-  outline: 1px solid var(--teal);
+  outline: 1px solid var(--signal);
 }
 .ro-brief {
   display: flex;
@@ -305,13 +343,16 @@
 }
 .ro-brief strong {
   min-width: 16%;
-  color: var(--teal);
+  color: var(--signal);
 }
 .rollout footer {
   font-size: 0.9rem;
   margin-top: 1.2rem;
 }
 @media (max-width: 900px) {
+  .ro-heading br {
+    display: none;
+  }
   .ro-heading {
     grid-template-columns: 1fr;
     gap: 0.8rem;
@@ -362,7 +403,7 @@
     font-size: 1rem;
   }
   .rollout h1 {
-    font-size: clamp(1.9rem, 8vw, 2.8rem);
+    font-size: clamp(1.68rem, 7.75vw, 2.8rem);
     margin-top: 0.2rem;
   }
   .ro-heading {
@@ -373,7 +414,8 @@
     grid-template-columns: 1fr;
   }
   .ro-ticket {
-    border-radius: 14px 14px 0 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
   }
   .ro-ticket ol {
     gap: 0.75rem;

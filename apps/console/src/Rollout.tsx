@@ -53,7 +53,7 @@ export function Rollout() {
     policy === "freeze" && change
       ? "A blanket pause keeps this request on hold even if a new owner votes."
       : selected === "ran" && !same
-        ? "The ticket would restart billing for everyone with only one eligible vote."
+        ? "The ticket would allow a restart on one valid vote, risking a service interruption."
         : selected === "stopped" && !same
           ? "The stop prevents a run, but the ticket still records an invalid approval."
           : selected === "pending" && !same
@@ -61,7 +61,7 @@ export function Rollout() {
               ? "The freeze hides a valid approval. The stop would still prevent a restart."
               : "The freeze delays a restart that meets the rule."
             : selected === "pending"
-              ? "Operations still needs one eligible vote."
+              ? "Operations needs a new vote before it can restart billing."
               : selected === "stopped"
                 ? "The stop blocks execution even with both approvals."
                 : "The simulated restart runs. Support still needs to trace Ada’s credit.";
@@ -81,8 +81,11 @@ export function Rollout() {
         : "All " +
           counts.validRuns +
           " eligible restarts without a stop run under the reference rule.";
+  const situation =
+    "Ada’s $49 credit hasn’t appeared. Finance asks Operations to check billing. The team proposes restarting the shared service, which could interrupt payments for every customer.";
   const memo = [
     "CorpOS / Simulated billing rollout",
+    situation,
     "Proposed rule — " + title[policy],
     "Example — " +
       row.id +
@@ -123,12 +126,13 @@ export function Rollout() {
           <div class="ro-heading">
             <div>
               <span class="ro-tag">Operations director / Simulation</span>
-              <h1>Who can restart billing?</h1>
+              <h1>
+                Who can
+                <br /> restart billing<span>?</span>
+              </h1>
             </div>
             <p>
-              Ada disputes a $49 charge. A restart would affect every customer. Your team needs a
-              rule that blocks unauthorized restarts without delaying legitimate work. Which would
-              you deploy?
+              {situation} <strong>Should a vote still count when its owner goes off duty?</strong>
             </p>
           </div>
           <div class="ro-board">
@@ -193,7 +197,7 @@ export function Rollout() {
                   </button>
                 ))}
               </div>
-              <div aria-live="polite" data-rollout={selected}>
+              <div aria-live="polite" data-rollout={selected} data-match={String(same)}>
                 <div class="ro-line">
                   <span>Under your rule</span>
                   <strong>{outcome[selected]}</strong>
@@ -271,8 +275,8 @@ export function Rollout() {
             <a href="#approval-check">Compare histories →</a>
           </div>
           <footer>
-            Each rule sees the same votes, roster changes and stops. Counts describe this test set
-            only. No live service, payment or measured downtime.{" "}
+            A restart cannot confirm Ada’s credit. Support still needs to trace the payment. Counts
+            describe this test set only. No live service, payment or measured downtime.{" "}
             <a href="https://github.com/SafetyMP/CorpOS/blob/main/docs/guides/approval-replay.md">
               How to verify
             </a>
