@@ -25,7 +25,7 @@
   // ── Instructions: project-wide guidance loaded into context ─────────
   "instructions": [
     "AGENTS.md",
-    "CONTEXT.md"
+    "docs/maintainers/project-context.md"
   ],
 
   // ── Permissions ─────────────────────────────────────────────────────

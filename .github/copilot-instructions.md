@@ -19,7 +19,7 @@ not a production SaaS.
 - Do not run live LLM calls in CI.
 - Do not introduce Express or `better-sqlite3`.
 
-Read [`docs/DESIGN-PIVOT.md`](../docs/DESIGN-PIVOT.md) and [`AGENTS.md`](../AGENTS.md) before expanding scope.
+Read [`docs/adr/simulation-scope.md`](../docs/adr/simulation-scope.md) and [`AGENTS.md`](../AGENTS.md) before expanding scope.
 
 ## Coding standards
 

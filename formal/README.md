@@ -12,6 +12,8 @@ The exception handler separately counts eligible owner identities. Each eligible
 
 [ApprovalReplay.lean](ApprovalReplay.lean) proves the two-vote exercise can report a simulated run exactly when the pool is sufficient, the pair is eligible and distinct, and the stop is off. It generates the browser decision table. The inputs are booleans. The proof assumes the roster lookup and vote classification, and does not verify the database, adapter or any person’s identity. [The finite comparison](../test/approval-replay.test.ts) tests the model against the simulator on 288 histories.
 
+The same file proves that a premature ticket run with no stop corresponds to a stopped approval with the reference still pending when only the stop changes. The [rollout tests](../test/rollout.test.ts) check the paired outcomes and totals on the generated histories. Lean does not count those histories or predict how often a stop occurs in practice.
+
 A rejected exception can be reopened for appeal once. The exception handler applies the [Lean-generated transition](Appeal.lean) in one conditional SQLite update. Lean proves that consuming the appeal prevents another appeal even if a later decision rejects the exception again. The [governance regression](../test/governance-r3.test.ts) submits competing appeals through the real handler and checks that only one succeeds and records appeal history. The rule covers the exception state and its appeal allowance. Authority to call the handler is a separate API decision.
 
 ## Audit ordering

@@ -5,6 +5,7 @@ import { TechnicalGuide } from "./TechnicalGuide";
 import { ApprovalComparison } from "./ApprovalComparison";
 import { BillingCase } from "./BillingCase";
 import "./styles.css";
+import { Rollout } from "./Rollout";
 
 type Firm = {
   departments: { id: string; name: string; capitalBudget: number; capitalSpent: number }[];
@@ -425,16 +426,13 @@ function App() {
     window.addEventListener("hashchange", navigate);
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
+  if (!route || route === "#rollout") return <Rollout />;
   const consoleRoute = route === "#ops" || route === "#governor";
   return (
     <>
       {route === "#approval-check" && <ApprovalComparison />}
       <div hidden={consoleRoute || route === "#guide" || route === "#approval-check"}>
-        <BillingCase
-          selection={selection}
-          change={change}
-          showReplay={!route || route === "#approval"}
-        />
+        <BillingCase selection={selection} change={change} showReplay={route === "#approval"} />
       </div>
       {route === "#guide" && <TechnicalGuide selection={selection} change={change} />}
       {consoleRoute && <OpsConsole tab={route === "#ops" ? "ops" : "governor"} />}

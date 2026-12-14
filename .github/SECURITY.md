@@ -10,7 +10,7 @@ CorpOS is a **company-day simulation** (firm model, work contracts, and a tool g
 - Unknown tools fail closed.
 - Exception HITL with scheduled TTL fail-closed; kill switch; department capital caps.
 - Shared-mode console sends Bearer (`VITE_DASHBOARD_API_TOKEN` / `DASHBOARD_API_TOKEN`).
-- Dashboard mutations require `DASHBOARD_API_TOKEN` by default; `CORPOS_MODE !== "shared"` does not ungated them.
+- Dashboard mutations require `DASHBOARD_API_TOKEN` by default; `CORPOS_MODE !== "shared"` does not bypass the check.
 - Approve/appeal bind `decidedBy` and tenant matching to `DASHBOARD_OPERATOR_ID` /
   `DASHBOARD_TENANT_ID` (defaults `operator@dashboard` / `default`). Client-supplied
   `by` / `tenantId` on those routes are ignored. This is still a shared static token,
@@ -25,8 +25,8 @@ CorpOS is a **company-day simulation** (firm model, work contracts, and a tool g
 - Full multi-tenant isolation as a security boundary.
 - Production OIDC / TLS by default.
 - Real payment or messaging providers.
-- Live LLM agent execution (health may report `mode: "live"`; company-day still
-  uses `SimulationProvider`).
+- Production model isolation. Leave `CORPOS_ALLOW_LIVE` and `OPENROUTER_API_KEY`
+  unset to keep local company-day simulations offline. See [provider selection](../packages/core/src/llm.ts).
 
 ## Shared demo
 

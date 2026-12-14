@@ -4,6 +4,26 @@
 
 A ticket shows two approvals to restart the billing service. Before the second vote, the shift changes. Does the person who cast the first vote still have authority? A platform lead can test that question without calling a live service.
 
+## Choose a rollout rule
+
+[Open the operations simulation](https://safetymp.github.io/CorpOS/). A director needs to limit unauthorized service changes without delaying legitimate work. Compare the same two votes under three proposed rules.
+
+1. Select **Use the original staff list**. In case B027, Alice leaves before Bob votes. The original list still counts Alice’s vote, allowing a restart.
+2. **Check who’s on duty** counts only voters who remain eligible. B027 waits for another vote. Clear **Change shift** to keep Alice eligible and allow the restart on B025.
+3. **Pause every restart** leaves B025 waiting too. Turn on **Manager blocks restart** before the second vote and switch back to **Check who’s on duty**. In B026, both votes count but the manager prevents a restart.
+
+Select **Download decision brief** to save the example and the comparison for a team meeting. The chart always covers all 288 cases. Each combines one of six first votes, six second votes and four staffing situations. Each combination appears twice, with and without a manager’s objection.
+
+| Rule | Early approvals | Restarts with too few votes | Valid approvals delayed | Needless delays | Restarts with enough votes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Use the original staff list | 120 | 60 | 0 | 0 | 36 |
+| Pause every restart | 0 | 0 | 72 | 36 | 0 |
+| Check who’s on duty | 0 | 0 | 0 | 0 | 36 |
+
+Managers prevent 60 of the 120 early approvals from turning into restarts. They would also have blocked 36 of the 72 requests delayed by pausing every restart. CorpOS defines a valid approval using the on-duty staff list. The [comparison](../../packages/core/src/rollout.ts) counts decisions under that assumption. It does not estimate real outages or savings.
+
+[Open Policy Agent](https://github.com/open-policy-agent/opa) evaluates policy and [OpenFGA](https://github.com/openfga/openfga) models permissions through relationships. CorpOS supplies a specific acceptance test for a billing workflow across changes of ownership and final execution stops. A team can compare exported observations from its own implementation using the CSV method below. The demo runs neither external engine.
+
 ## Read the result
 
 Choose two vote labels from the three fictional owners and their three agent IDs. Select the roster event between them. A Support ID resolves to Alice initially. If Dana takes over Support, a **new** vote under that ID belongs to Dana. Alice's **earlier** vote remains Alice's. It loses eligibility when she leaves the roster.

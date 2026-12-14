@@ -5,15 +5,16 @@
 ## Docs
 
 - [Documentation](docs/README.md)
+- [Rollout and approval replay](docs/guides/approval-replay.md)
 - [Shift handoff](docs/guides/shift-handoff.md)
 - [Verification](formal/README.md)
 - [README](README.md): quick start and architecture
-- [DESIGN-PIVOT](docs/DESIGN-PIVOT.md): September 2026 positioning — simulation, not an orchestration framework
+- [Simulation scope](docs/adr/simulation-scope.md): September 2026 positioning — simulation, not an orchestration framework
 - [AGENTS](AGENTS.md): contributor and coding-agent conventions
 - [Future of the firm](docs/future-of-the-firm.md): company-day thesis, billing case and selected technical trace
 - [Governance crosswalk](docs/guides/governance-crosswalk.md): NIST / OWASP ASI (pedagogical)
-- [Security](SECURITY.md): reference-architecture posture
-- [Contributing](CONTRIBUTING.md): setup and PR expectations
+- [Security](.github/SECURITY.md): reference-architecture posture
+- [Contributing](.github/CONTRIBUTING.md): setup and PR expectations
 
 ## Verify
 

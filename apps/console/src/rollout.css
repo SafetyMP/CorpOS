@@ -1,0 +1,516 @@
+.rollout {
+  --signal: #d0f86f;
+  --canvas: #131417;
+  --text: #f6f6f4;
+  --muted: #c4c6cc;
+  --rule: #43454d;
+  --amber: #ffc266;
+  --coral: #ff907a;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color: var(--text);
+  background: var(--canvas);
+  font:
+    1rem/1.48 "Helvetica Neue",
+    Arial,
+    sans-serif;
+  color-scheme: dark;
+  min-height: 100vh;
+}
+.ro-wrap {
+  width: min(1150px, 92%);
+  margin: auto;
+  padding-bottom: 2.5rem;
+}
+.rollout :is(nav, nav strong, .ro-line, .ro-stop, label) {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.rollout nav {
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--rule);
+  column-gap: 1.8rem;
+}
+.rollout nav strong {
+  margin-right: auto;
+  font-size: 1.28rem;
+  letter-spacing: -0.035em;
+}
+.rollout nav svg {
+  color: var(--signal);
+}
+.rollout a,
+.rollout a.ro-export {
+  font-size: 0.94rem;
+  font-weight: 650;
+  color: var(--signal);
+  text-decoration: underline;
+  text-underline-offset: 0.23em;
+  white-space: nowrap;
+}
+.rollout :is(a, button, input):focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+.rollout nav a {
+  text-decoration: none;
+}
+.rollout a:hover,
+.rollout a.ro-export:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+.ro-heading {
+  margin: 1.65rem auto 1.35rem;
+  max-width: 52rem;
+  text-align: center;
+}
+.ro-tag {
+  font: 600 0.76rem/1.35 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.095em;
+  color: var(--signal);
+}
+.rollout h1,
+.rollout h2 {
+  color: inherit;
+  font-family: inherit;
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.043em;
+  text-transform: none;
+}
+.rollout h1 {
+  font-size: clamp(2.5rem, 5vw, 4.4rem);
+  letter-spacing: -0.052em;
+  margin: 0.28rem 0 0.68rem;
+}
+.rollout h1 span {
+  color: var(--signal);
+}
+.rollout h2 {
+  font-size: clamp(1.5rem, 2.35vw, 1.9rem);
+}
+.rollout p {
+  margin: 0;
+}
+.ro-heading p {
+  font-size: clamp(1rem, 1.4vw, 1.13rem);
+  color: var(--muted);
+  text-wrap: balance;
+}
+.ro-heading strong {
+  color: var(--text);
+}
+.ro-policies {
+  display: flex;
+  gap: 0.35rem;
+  width: fit-content;
+  margin: 0 auto 1.25rem;
+  padding: 0.33rem;
+  border: 1px solid #605f6a;
+  background: #202125;
+  border-radius: 3rem;
+}
+.ro-policies button {
+  font-weight: 650;
+  line-height: 1.2;
+  font-family: inherit;
+  font-size: 0.98rem;
+  padding: 0.8rem 1.45rem;
+  color: var(--text);
+  background: none;
+  border-radius: 2rem;
+}
+.ro-policies button[aria-pressed="true"] {
+  background: var(--signal);
+  color: var(--canvas);
+}
+.ro-policies button:hover {
+  box-shadow: 0 0 0 1px var(--signal);
+}
+.ro-timeline {
+  --status: var(--signal);
+  display: grid;
+  grid-template-columns: 4fr 1.25fr;
+  align-items: stretch;
+  padding: 1.5rem 0;
+  background-image: radial-gradient(#3a3b41 0.86px, transparent 0.86px);
+  background-size: 13px 13px;
+  background-color: #1c1d21;
+  border-block: 1px solid var(--rule);
+}
+.ro-timeline[data-rollout="stopped"] {
+  --status: var(--coral);
+}
+.ro-timeline[data-rollout="pending"],
+.ro-timeline[data-rollout="ran"][data-match="false"] {
+  --status: var(--amber);
+}
+.ro-timeline ol {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0;
+  margin: 0;
+}
+.ro-timeline :is(li, label, .ro-result) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0;
+}
+.ro-timeline :is(li, .ro-result) {
+  position: relative;
+  font-size: 0.94rem;
+  color: var(--muted);
+}
+.ro-timeline time,
+.ro-result > .ro-tag {
+  font: 650 0.88rem/1.3 var(--mono);
+  color: var(--text);
+  height: 1.35rem;
+}
+.ro-timeline li::before,
+.ro-result::before {
+  content: "";
+  position: absolute;
+  top: 3.82rem;
+  left: 0;
+  width: 100%;
+  height: 0.28rem;
+  background: #7c808a;
+}
+.ro-timeline li:first-child::before {
+  left: 50%;
+  width: 50%;
+}
+.ro-timeline li.ro-off::before {
+  background: repeating-linear-gradient(90deg, var(--amber) 0 6px, transparent 6px 12px);
+}
+.ro-timeline li.ro-block::before {
+  background: var(--coral);
+}
+.ro-result::before {
+  width: 50%;
+  background: var(--status);
+}
+.ro-timeline li:last-child::before {
+  background: linear-gradient(90deg, #7c808a 50%, var(--status) 50%);
+}
+.ro-timeline label {
+  cursor: pointer;
+}
+.ro-point,
+.ro-result svg,
+.ro-timeline input {
+  position: relative;
+  width: 3.3rem;
+  height: 3.3rem;
+  margin: 0.95rem 0;
+}
+.ro-point {
+  background: #25262b;
+  border: 0.16rem solid #abadb6;
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 1.4rem;
+}
+.ro-timeline .ro-off .ro-point {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.ro-timeline input {
+  cursor: pointer;
+  appearance: none;
+  width: 4.5rem;
+  height: 2.5rem;
+  margin: 1.35rem 0;
+  background: #35363d;
+  border: 2px solid #9699a1;
+  border-radius: 3rem;
+}
+.ro-timeline input::after {
+  content: "";
+  position: absolute;
+  left: 0.27rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: white;
+}
+.ro-timeline input:checked {
+  background: var(--amber);
+  border-color: var(--amber);
+}
+.ro-timeline .ro-block input {
+  background: var(--coral);
+  border-color: var(--coral);
+}
+.ro-timeline input:checked::after {
+  left: auto;
+  right: 0.27rem;
+  background: var(--canvas);
+}
+.ro-timeline input:hover {
+  outline: 1px solid white;
+  outline-offset: 2px;
+}
+.ro-timeline strong {
+  color: var(--text);
+  font-size: 1.04rem;
+  margin-bottom: 0.2rem;
+  line-height: 1.25;
+}
+.ro-result :is(svg, strong) {
+  color: var(--status);
+}
+.ro-explain {
+  justify-content: space-between;
+}
+.ro-scale {
+  display: grid;
+  grid-template-columns: 4fr 6fr;
+  gap: 4%;
+}
+.ro-scale {
+  padding: 1.75rem 0 1.5rem;
+  align-items: center;
+}
+.ro-scale h2 {
+  margin: 0.55rem 0 0.75rem;
+}
+.ro-scale p,
+.rollout footer {
+  color: var(--muted);
+}
+.rollout .ro-chart .ro-line {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  width: 100%;
+  font: inherit;
+  gap: 1rem;
+  font-size: 0.92rem;
+  color: var(--text);
+  text-align: right;
+  padding: 0.7rem 0.65rem;
+  background: none;
+  border-bottom: 1px solid var(--rule);
+}
+.rollout .ro-chart .ro-line:first-child {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.ro-chart span:first-child {
+  text-align: left;
+}
+.ro-chart span {
+  position: relative;
+  isolation: isolate;
+  font-variant-numeric: tabular-nums;
+}
+.ro-chart button span:first-child {
+  font-weight: 650;
+}
+.ro-chart button span:not(:first-child) {
+  font: 650 1.05rem var(--mono);
+  padding-bottom: 0.75rem;
+}
+.ro-chart button span:not(:first-child)::before,
+.ro-chart i {
+  content: "";
+  position: absolute;
+  inset: auto auto 0 0;
+  width: 100%;
+  height: 0.42rem;
+  background: #41424b;
+}
+.ro-chart i {
+  background: var(--coral);
+  mask: repeating-linear-gradient(to right, black 0 6px, transparent 6px 8px);
+}
+.ro-chart span:nth-child(3) i {
+  background: var(--amber);
+}
+.ro-chart span:last-child i {
+  background: var(--signal);
+}
+.rollout .ro-chart button[aria-pressed="true"] {
+  background: #2a2d29;
+  box-shadow: inset 3px 0 var(--signal);
+}
+.rollout .ro-chart button:hover {
+  outline: 1px solid var(--signal);
+}
+.ro-brief {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding: 1.35rem 0;
+  border-block: 1px solid var(--rule);
+}
+.ro-brief strong {
+  min-width: 16%;
+  color: var(--signal);
+}
+.rollout footer {
+  font-size: 0.9rem;
+  margin-top: 1.2rem;
+}
+@media (max-width: 970px) {
+  .ro-timeline strong {
+    font-size: 0.94rem;
+  }
+  .ro-timeline :is(li, .ro-result) {
+    font-size: 0.84rem;
+  }
+  .ro-timeline li {
+    padding-inline: 0.28rem;
+  }
+  .ro-scale {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .ro-brief {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.55rem;
+  }
+  .ro-policies button {
+    font-size: 0.92rem;
+    padding: 0.7rem 0.9rem;
+  }
+}
+@media (max-width: 740px) {
+  .ro-wrap {
+    width: min(94%, 540px);
+  }
+  .rollout nav {
+    column-gap: 0.8rem;
+    padding: 0.8rem 0;
+  }
+  .rollout nav a {
+    font-size: 0.8rem;
+  }
+  .rollout nav strong {
+    font-size: 1rem;
+    gap: 0.4rem;
+  }
+  .rollout nav svg {
+    width: 20px;
+    height: 20px;
+  }
+  .ro-heading {
+    margin: 1rem auto;
+  }
+  .ro-heading p {
+    font-size: 0.95rem;
+    text-wrap: pretty;
+  }
+  .rollout h1 {
+    font-size: clamp(1.66rem, 7.75vw, 2.8rem);
+    margin: 0.2rem auto 0.5rem;
+  }
+  .ro-timeline {
+    grid-template-columns: 1fr;
+    gap: 0.95rem;
+    padding: 1rem 0 0.2rem;
+  }
+  .ro-timeline :is(li, .ro-result) {
+    font-size: 0.8rem;
+  }
+  .ro-timeline li strong {
+    font-size: 0.84rem;
+  }
+  .ro-timeline .ro-result {
+    background: #26272d;
+    display: grid;
+    grid-template-columns: 3.3rem auto;
+    justify-content: center;
+    gap: 0.12rem 1rem;
+    padding: 0.8rem;
+    text-align: left;
+  }
+  .ro-result .ro-tag {
+    font-size: 0.7rem;
+    height: auto;
+  }
+  .ro-result svg {
+    grid-row: 1/4;
+    grid-column: 1;
+    margin: 0;
+  }
+  .ro-result strong {
+    font-size: 1.18rem;
+    margin-bottom: 0;
+  }
+  .ro-result::before {
+    display: none;
+  }
+  .ro-timeline li:last-child::before {
+    width: 50%;
+    background: #7c808a;
+  }
+  .ro-timeline input {
+    width: 3.5rem;
+    height: 2rem;
+    margin: 1.6rem 0;
+  }
+  .ro-timeline input::after {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+  .ro-point {
+    height: 2.3rem;
+    width: 2.3rem;
+    font-size: 1rem;
+    margin: 1.45rem 0;
+  }
+  .ro-policies {
+    border-radius: 0.5rem;
+    gap: 0.25rem;
+    margin-bottom: 0.9rem;
+  }
+  .ro-policies button {
+    font-size: 0.86rem;
+    flex: 1;
+    line-height: 1.25;
+    padding: 0.55rem 0.22rem;
+    border-radius: 0.25rem;
+  }
+  .ro-brief {
+    padding: 1rem 0;
+  }
+  .rollout .ro-chart .ro-line {
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    grid-template-columns: 1.6fr 1fr 1fr 1fr;
+  }
+}
+@media (max-width: 370px) {
+  .rollout nav svg {
+    display: none;
+  }
+  .rollout nav {
+    gap: 0.55rem;
+  }
+  .ro-timeline :is(li, li strong) {
+    font-size: 0.76rem;
+  }
+  .ro-timeline li {
+    padding-inline: 0.15rem;
+  }
+  .ro-timeline :is(time, .ro-tag) {
+    font-size: 0.76rem;
+  }
+  .ro-policies button {
+    font-size: 0.8rem;
+  }
+}

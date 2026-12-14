@@ -29,6 +29,7 @@ try {
         liveRequests.push(request.url());
     });
     await page.goto(site);
+    await page.getByRole("link", { name: "Customer case" }).click();
     await page.getByRole("button", { name: "Read the outgoing shift note" }).press("Enter");
     assert.equal(await page.locator(".observation-desk").count(), 0);
     const handoff = page.getByRole("region", { name: "What should the next shift do?" });
