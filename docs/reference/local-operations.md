@@ -2,6 +2,14 @@
 
 [Documentation](../README.md) · [Build the simulator](../../README.md#quick-start)
 
+## Trace an exception
+
+For a concrete case, open [B009](https://safetymp.github.io/CorpOS/#rollout?view=evidence&case=B009). Alice and the Support account both resolve to Alice. The browser shows a pending result because only one distinct owner voted.
+
+1. [TechnicalCheck](../../apps/console/src/Rollout.tsx) passes the two labels, roster event and stop flag to [replayApproval](../../packages/core/src/approval-replay.ts). The browser uses a synthetic directory. It never opens the company database.
+2. [runApproval](../../scripts/replay-approval.ts) creates a fresh in-memory company, finds the pending restart and submits each vote to [decideException](../../packages/core/src/company.ts). The handler checks eligible owners against the current roster and counts each owner once.
+3. After quorum, [executeApproved](../../packages/core/src/gateway.ts) checks policy again. A stop can prevent execution even after a valid approval. [The comparison test](../../test/approval-replay.test.ts) checks all 288 browser reference outcomes against simulator results.
+
 ## Replay and verify
 
 After the [local build](../../README.md#quick-start), run these commands from the repository root.

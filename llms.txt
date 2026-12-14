@@ -12,7 +12,7 @@
 - [Simulation scope](docs/adr/simulation-scope.md): September 2026 positioning — simulation, not an orchestration framework
 - [AGENTS](AGENTS.md): contributor and coding-agent conventions
 - [Future of the firm](docs/future-of-the-firm.md): company-day thesis, billing case and selected technical trace
-- [Governance crosswalk](docs/guides/governance-crosswalk.md): NIST / OWASP ASI (pedagogical)
+- [Governance crosswalk](docs/reference/governance-crosswalk.md): NIST / OWASP ASI (pedagogical)
 - [Security](.github/SECURITY.md): reference-architecture posture
 - [Contributing](.github/CONTRIBUTING.md): setup and PR expectations
 
