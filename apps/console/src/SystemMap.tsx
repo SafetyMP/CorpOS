@@ -1,8 +1,16 @@
+import type { ComponentChildren } from "preact";
+import { TraceLab } from "./TraceLab";
 import { useState } from "preact/hooks";
 import { evaluateThreeLayer } from "../../../packages/core/src/authz";
 import { createSeedTools } from "../../../packages/core/src/tools";
 import { riskLadder } from "../../../packages/core/src/risk-ladder.generated";
-import { examples, sample, type Example } from "../../../packages/core/src/approval-handoff";
+import {
+  approvalHandoff,
+  examples,
+  findings,
+  sample,
+  type Example,
+} from "../../../packages/core/src/approval-handoff";
 import { SourceLink } from "./ApprovalSource";
 import { areas } from "./system-areas";
 import "./system-map.css";
@@ -149,12 +157,22 @@ function RouteLookup() {
 
 function Comparison() {
   const [example, select] = useState<Example>("Ignore stop");
-  const { counts } = sample(example);
+  const [position, inspect] = useState(0);
+  const { counts, rows } = sample(example);
+  const issues = rows.filter((row) => row.result !== "match");
+  const row = issues[position];
+  const report = approvalHandoff(row.id, row.observed, { example });
   return (
     <>
       <label class="sys-wide">
         Synthetic implementation
-        <select value={example} onChange={(e) => select(e.currentTarget.value as Example)}>
+        <select
+          value={example}
+          onChange={(e) => {
+            select(e.currentTarget.value as Example);
+            inspect(0);
+          }}
+        >
           {Object.keys(examples).map((key) => (
             <option key={key}>{key}</option>
           ))}
@@ -169,17 +187,54 @@ function Comparison() {
             .join(" · ")}
         </strong>
       </output>
+      <label class="sys-wide">
+        Difference to investigate
+        <select value={position} onChange={(e) => inspect(Number(e.currentTarget.value))}>
+          {issues.map((item, i) => (
+            <option key={item.id} value={i}>
+              {item.id} · {findings[item.result]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div class="sys-wide sys-handoff" role="status">
+        <strong>
+          {row.id} · {report.finding}
+        </strong>
+        <p>
+          Observed {row.observed} · expected {report.reference.expected}
+        </p>
+        <code>
+          {row.input.first} → {row.input.second}
+        </code>
+        <p>
+          Roster change · {row.input.change} · manager stop {row.input.stop ? "on" : "off"} ·{" "}
+          {report.reference.distinctVotes} distinct votes
+        </p>
+        <strong>{report.owner}</strong>
+        <p>{report.nextStep}</p>
+      </div>
+      <button
+        type="button"
+        class="sys-wide"
+        onClick={() => {
+          select("Ignore stop");
+          inspect(0);
+        }}
+      >
+        Reset comparison
+      </button>
     </>
   );
 }
 
-export function jumpTo(id: string) {
+function jumpTo(id: string) {
   const target = document.getElementById(id);
   target?.focus({ preventScroll: true });
   target?.scrollIntoView({ block: "start" });
 }
 
-export function SystemMap() {
+export function TechnicalWorkspace({ children }: { children: ComponentChildren }) {
   const [index, select] = useState(0);
   const area = areas[index];
   const Control = {
@@ -189,76 +244,103 @@ export function SystemMap() {
     compare: Comparison,
   }[area.id];
   return (
-    <section class="sys-map" aria-label="Explore CorpOS systems" id="corp-systems" tabIndex={-1}>
-      <div class="sys-head">
-        <h3>Explore CorpOS systems</h3>
-        <span class="ro-tag">
-          {String(index + 1).padStart(2, "0")} / {areas.length}
-        </span>
-      </div>
-      <div class="sys-path">
+    <>
+      <div class="sys-shortcuts">
+        <button type="button" class="sys-jump" onClick={() => jumpTo("corp-trial")}>
+          Test a vote ↓
+        </button>
         <button
           type="button"
-          aria-label="Previous system"
-          disabled={index === 0}
-          onClick={() => select(index - 1)}
+          class="sys-jump"
+          onClick={() => {
+            select(areas.findIndex((a) => a.id === "compare"));
+            jumpTo("corp-systems");
+          }}
         >
-          ←
+          Inspect 288 comparisons ↓
         </button>
-        <select
-          aria-label="System area"
-          value={index}
-          onChange={(e) => select(Number(e.currentTarget.value))}
-        >
-          {areas.map((entry, i) => (
-            <option key={entry.id} value={i}>
-              {entry.title}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          aria-label="Next system"
-          disabled={index === areas.length - 1}
-          onClick={() => select(index + 1)}
-        >
-          →
+        <button type="button" class="sys-jump" onClick={() => jumpTo("corp-systems")}>
+          Explore all 12 systems ↓
         </button>
       </div>
-      <div class="sys-evidence" data-system={area.id}>
-        <div>
-          <div aria-live="polite">
-            <span class="ro-tag">{area.boundary}</span>
-            <h4>{area.title}</h4>
-            <p>{area.body}</p>
-          </div>
-          {Control && (
-            <div class="sys-demo">
-              <Control />
+      <TraceLab />
+      {children}
+      <section class="sys-map" aria-label="Explore CorpOS systems" id="corp-systems" tabIndex={-1}>
+        <div class="sys-head">
+          <h3>Explore CorpOS systems</h3>
+          <span class="ro-tag">
+            {String(index + 1).padStart(2, "0")} / {areas.length}
+          </span>
+        </div>
+        <div class="sys-path">
+          <button
+            type="button"
+            aria-label="Previous system"
+            disabled={index === 0}
+            onClick={() => select(index - 1)}
+          >
+            ←
+          </button>
+          <select
+            aria-label="System area"
+            value={index}
+            onChange={(e) => select(Number(e.currentTarget.value))}
+          >
+            {areas.map((entry, i) => (
+              <option key={entry.id} value={i}>
+                {entry.title}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            aria-label="Next system"
+            disabled={index === areas.length - 1}
+            onClick={() => select(index + 1)}
+          >
+            →
+          </button>
+        </div>
+        <div class="sys-evidence" data-system={area.id}>
+          <div>
+            <div aria-live="polite">
+              <span class="ro-tag">{area.boundary}</span>
+              <h4>{area.title}</h4>
+              <p>{area.body}</p>
             </div>
-          )}
-          <p>
-            <strong>Verify locally</strong> · {area.inspect}
-          </p>
+            {area.id === "replay" && (
+              <button type="button" onClick={() => jumpTo("saved-trace")}>
+                ↑ Try a saved task
+              </button>
+            )}
+            {Control && (
+              <div class="sys-demo">
+                <Control />
+              </div>
+            )}
+            <p>
+              <strong>Verify locally</strong> · {area.inspect}
+            </p>
+          </div>
+          <div class="sys-links">
+            <h4>Implementation</h4>
+            {area.sources.map(([label, file]) => (
+              <SourceLink key={file} file={file}>
+                {label}
+              </SourceLink>
+            ))}
+            <h4>Tests and checks</h4>
+            {area.checks.map(([label, file]) => (
+              <SourceLink key={file} file={file}>
+                {label}
+              </SourceLink>
+            ))}
+          </div>
         </div>
-        <div class="sys-links">
-          <h4>Implementation</h4>
-          {area.sources.map(([label, file]) => (
-            <SourceLink key={file} file={file}>
-              {label}
-            </SourceLink>
-          ))}
-          <h4>Tests and checks</h4>
-          {area.checks.map(([label, file]) => (
-            <SourceLink key={file} file={file}>
-              {label}
-            </SourceLink>
-          ))}
-        </div>
-      </div>
-      <button type="button" onClick={() => jumpTo("corp-trial")}>
-        ↑ Back to the vote trial
-      </button>
-    </section>
+        <button type="button" onClick={() => jumpTo("corp-trial")}>
+          ↑ Back to the vote trial
+        </button>
+      </section>
+    </>
   );
 }

@@ -87,6 +87,7 @@ try {
     assert.equal(await page.getByRole("region", { name: "Source for this vote" }).count(), 0);
     assert.equal(await page.locator('a[href^="https://github.com/SafetyMP/CorpOS"]').count(), 0);
     assert.equal(await page.locator("#corp-systems").count(), 0);
+    assert.equal(await page.locator("#saved-trace").count(), 0);
     const result = page.locator("[data-rollout]");
     const total = page.locator("[data-rollout-total]");
     assert.match(await result.innerText(), /Restart billing.*Wait for approval/s);
@@ -124,7 +125,9 @@ try {
     await details.getByRole("heading", { name: "What happened to Ada’s credit?" }).waitFor();
     assert.match(await details.innerText(), /B026.*Pause every restart.*Wait for approval/s);
     await page.getByRole("link", { name: "Technical details" }).click();
-    await details.getByRole("heading", { name: "How the two votes were counted" }).waitFor();
+    await details
+      .getByRole("heading", { name: "Technical details · Trace and approvals" })
+      .waitFor();
     assert.match(await details.innerText(), /B026.*Pause every restart.*Approved but blocked/s);
     assert.equal(await details.locator(".ro-steps li").count(), 6);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -180,6 +183,50 @@ try {
       const trial = p.locator("[data-trial]");
       await trial.waitFor();
       assert.equal(await trial.getAttribute("data-trial"), "B018");
+      const lab = p.getByRole("region", { name: "Saved task replay" });
+      const changes = lab.getByRole("status");
+      assert.match(
+        await changes.innerText(),
+        /1 of 2 decisions would change.*agent.handoff.*allow → deny/s,
+      );
+      await lab.getByLabel("Candidate tool").selectOption("billing.*");
+      await lab.getByLabel("Candidate effect").selectOption("approve");
+      assert.match(
+        await changes.innerText(),
+        /2 of 2 decisions would change.*billing.issue_refund.*draft → approve.*agent.handoff.*allow → draft.*Tier 3 fallback/s,
+      );
+      await lab.getByLabel("Autonomy limit").selectOption("2");
+      assert.match(await changes.innerText(), /allow → approve/);
+      await lab.getByLabel("Saved task").selectOption("1");
+      assert.match(await changes.innerText(), /3 of 3 decisions would change/);
+      await lab.getByLabel("Candidate tool").selectOption("*");
+      await lab.getByLabel("Candidate effect").selectOption("allow");
+      assert.match(await changes.innerText(), /0 of 3 decisions would change/);
+      assert.equal(await lab.locator("[data-effect=changed]").count(), 0);
+      await button("Reset trace").click();
+      assert.equal(await lab.getByLabel("Autonomy limit").inputValue(), "3");
+      assert.match(
+        await changes.innerText(),
+        /1 of 2 decisions would change.*agent.handoff.*allow → deny/s,
+      );
+      await lab.getByLabel("Candidate tool").selectOption("billing.issue_refund");
+      await lab.getByLabel("Candidate effect").selectOption("approve");
+      await lab.getByLabel("Autonomy limit").selectOption("2");
+      assert.match(
+        await changes.innerText(),
+        /draft → approve.*Rule match.*allow → approve.*Tier 3 fallback/s,
+      );
+      await lab.evaluate((el) => el.scrollIntoView({ block: "start" }));
+      for (const a of await lab.getByRole("link").all()) {
+        const file = (await a.getAttribute("href"))?.split("/blob/main/")[1];
+        assert.ok(file && existsSync(new URL("../" + file, import.meta.url)));
+      }
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+      await button("Test a vote ↓").press("Enter");
+      assert.ok(await p.locator("#corp-trial").evaluate((el) => document.activeElement === el));
+      assert.equal(await timeline.getAttribute("data-history"), "B018");
+
       await p.getByLabel("Test manager decision").selectOption("clear");
       assert.match(await trial.innerText(), /Trial B017.*CorpOS → Restart billing/s);
       await p.getByLabel("Test second vote").selectOption("agent_support");
@@ -238,8 +285,24 @@ try {
       assert.match(await check.innerText(), /15-second heartbeat/);
       await area.selectOption({ label: "Policy comparison and regression CLI" });
       assert.match(await check.innerText(), /missedStop = 36/);
+      const detail = systems.getByRole("status").filter({ hasText: /Observed/ });
+      assert.match(
+        await detail.innerText(),
+        /B018.*Missed stop.*Observed ran.*expected stopped.*Platform engineer/s,
+      );
+      await systems.getByLabel("Difference to investigate").selectOption("1");
+      assert.match(await detail.innerText(), /B026.*manager stop on/s);
+
       await systems.getByLabel("Synthetic implementation").selectOption({ label: "Partial run" });
       assert.match(await check.innerText(), /missing = 240.*unknown = 24/);
+      assert.match(await detail.innerText(), /B002.*Unknown result.*Test owner/s);
+      await systems
+        .getByLabel("Difference to investigate")
+        .selectOption({ label: "B288 · Missing row" });
+      assert.match(await detail.innerText(), /B288.*Missing row.*Observed missing/s);
+      await button("Reset comparison").click();
+      assert.match(await detail.innerText(), /B018.*Missed stop/s);
+
       await area.selectOption({ label: "Delegation and enforcement" });
       assert.match(await check.innerText(), /deny · L2/);
       await systems.getByLabel("Enforcement mode").selectOption("audit");
@@ -280,6 +343,15 @@ try {
         assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       }
       await area.selectOption("0");
+      await button("Inspect 288 comparisons ↓").click();
+      assert.match(await detail.innerText(), /B018.*Missed stop/s);
+      await systems.getByLabel("Synthetic implementation").selectOption({ label: "Labels only" });
+      assert.match(await detail.innerText(), /B009.*False permit.*agent_support.*Ticket owner/s);
+      await area.selectOption({ label: "Counterfactual policy replay" });
+      await button("↑ Try a saved task").click();
+      assert.ok(await lab.evaluate((el) => document.activeElement === el));
+      assert.match(await changes.innerText(), /draft → approve.*allow → approve/s);
+
       await button("↑ Back to the vote trial").click();
       assert.equal(await trial.getAttribute("data-trial"), "B009");
       await button("Restore original votes").click();

@@ -1,5 +1,5 @@
 import type { Effect, PolicyRule, RiskLevel } from "./types.js";
-import { globMatch } from "./policy.js";
+import { globMatch } from "./tool-pattern.js";
 
 export interface TraceStep {
   tool?: string;

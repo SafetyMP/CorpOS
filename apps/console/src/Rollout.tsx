@@ -1,4 +1,4 @@
-import { SystemMap, jumpTo } from "./SystemMap";
+import { TechnicalWorkspace } from "./SystemMap";
 import { ApprovalSource, SourceLink } from "./ApprovalSource";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { evaluatePolicy, policies, rollout, type Policy } from "../../../packages/core/src/rollout";
@@ -50,7 +50,7 @@ const next: Record<Policy, string> = {
 
 const detailTitles = {
   customer: "What happened to Ada’s credit?",
-  evidence: "How the two votes were counted",
+  evidence: "Technical details · Trace and approvals",
   cases: "Review the 288 requests",
 };
 
@@ -591,23 +591,21 @@ export function Rollout({ view, caseId }: { view: string | null; caseId: string 
               )}
               {detail === "evidence" && (
                 <>
-                  {!investigative && (
+                  <TechnicalWorkspace>
+                    {!investigative && (
+                      <p>
+                        Compare a hypothetical restart below. It does not change your team’s
+                        assignment.
+                      </p>
+                    )}
                     <p>
-                      Compare a hypothetical restart below. It does not change your team’s
-                      assignment.
+                      CorpOS checks whether both voters still have authority when the second vote
+                      arrives. Two names on the request can represent the same person. The team
+                      needs two different voters among at least three eligible people. A manager can
+                      block an approved restart.
                     </p>
-                  )}
-                  <p>
-                    CorpOS checks whether both voters still have authority when the second vote
-                    arrives. Two names on the request can represent the same person. The team needs
-                    two different voters among at least three eligible people. A manager can block
-                    an approved restart.
-                  </p>
-                  <button type="button" class="sys-jump" onClick={() => jumpTo("corp-systems")}>
-                    Explore all 12 systems ↓
-                  </button>
-                  <TechnicalCheck key={row.id} entry={row} policy={policy} />
-                  <SystemMap />
+                    <TechnicalCheck key={row.id} entry={row} policy={policy} />
+                  </TechnicalWorkspace>
                   <VoteRecord entry={row} policy={policy} />
                   <h3>How agents transfer responsibility</h3>
                   <p>

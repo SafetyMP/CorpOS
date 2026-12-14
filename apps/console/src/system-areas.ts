@@ -11,6 +11,8 @@ type Area = {
 
 const core = (name: string): Reference => [name + ".ts", "packages/core/src/" + name + ".ts"];
 const check = (name: string): Reference => [name + ".test.ts", "test/" + name + ".test.ts"];
+const connected: Reference = ["Connected review", "apps/console/src/OperationsReview.tsx"];
+const browserCheck: Reference = ["Console test", "scripts/check-operations.ts"];
 const api: Reference = ["Hono routes", "apps/api/src/app.ts"];
 
 export const areas: Area[] = [
@@ -67,9 +69,11 @@ export const areas: Area[] = [
       core("exception-expiry.generated"),
       core("appeal.generated"),
       ["TTL scheduler", "apps/api/src/index.ts"],
+      connected,
     ],
     checks: [
       check("governance-r3"),
+      browserCheck,
       ["Appeal rule", "formal/Appeal.lean"],
       ["Expiry rule", "formal/ExceptionExpiry.lean"],
     ],
@@ -88,15 +92,21 @@ export const areas: Area[] = [
     id: "api",
     title: "Operations console and HTTP API",
     boundary: "Local API · route reference",
-    body: "The Preact console at #ops shows contracts, budgets, trust and the review queue. #governor shows controls and evidence. Protected mutations require a dashboard bearer by default. The server supplies the operator and tenant. This reference lacks production identity management.",
+    body: "The local #ops console shows contracts, budgets, trust, review history and traces. Operators can stop tools, vote, record dissent and appeal a rejection. #governor shows decisions, inventory and spans. Protected mutations require a dashboard bearer by default. The server supplies the operator and tenant. This reference lacks production identity management.",
     inspect:
-      "After building, run corepack npm run dev locally. Inspect the chosen route in buildApp. This page sends no requests. Never publish a dashboard token in a static build.",
+      "Use Local setup for a disposable operator. Start the server, open #ops and run a company day to populate its queue. The CLI runs separately. This reference sends no requests. Never publish a dashboard token.",
     sources: [
       api,
       ["Console", "apps/console/src/main.tsx"],
+      connected,
       ["Local setup", "docs/reference/local-operations.md"],
     ],
-    checks: [check("dashboard-identity"), check("company-day")],
+    checks: [
+      check("dashboard-identity"),
+      check("company-day"),
+      browserCheck,
+      check("event-stream"),
+    ],
   },
   {
     id: "audit",
@@ -122,12 +132,24 @@ export const areas: Area[] = [
   {
     id: "replay",
     title: "Counterfactual policy replay",
-    boundary: "Local API · read-only analysis",
+    boundary: "Browser and local API · read-only analysis",
     body: "A task trace preserves tool decisions. Counterfactual replay reports only changed effects using the first matching candidate rule. When risk is unknown it assumes tier 3. It does not rerun tools, check budgets or simulate the full gateway.",
     inspect:
       "Inspect GET /api/traces/:taskId and POST /api/traces/:taskId/counterfactual. Run the property test to compare rule ordering, invalid rules and the 0–5 tier boundary. Runtime policy separately sorts overrides by priority.",
-    sources: [core("counterfactual"), api, core("policy")],
-    checks: [check("counterfactual.property"), check("dashboard-identity")],
+    sources: [
+      core("counterfactual"),
+      core("tool-pattern"),
+      api,
+      core("policy"),
+      connected,
+      ["Trace exercise", "apps/console/src/TraceLab.tsx"],
+    ],
+    checks: [
+      check("counterfactual.property"),
+      check("task-traces"),
+      browserCheck,
+      check("dashboard-identity"),
+    ],
   },
   {
     id: "providers",
@@ -152,6 +174,7 @@ export const areas: Area[] = [
     inspect:
       "In a local checkout, compare-approvals.ts validates CSV observations, replays individual differences and checks engineering handoffs. replay-approval.ts verifies a full and reduced regression against fresh company days.",
     sources: [
+      ["Browser comparison", "apps/console/src/SystemMap.tsx"],
       core("approval-comparison"),
       core("approval-handoff"),
       core("rollout"),
@@ -159,6 +182,7 @@ export const areas: Area[] = [
       ["Replay CLI", "scripts/replay-approval.ts"],
     ],
     checks: [
+      ["Browser checks", "scripts/check-approval-replay.ts"],
       check("approval-comparison"),
       check("approval-handoff"),
       check("rollout"),
