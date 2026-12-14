@@ -11,7 +11,14 @@ import {
   type ApprovalInput,
   type Outcome,
 } from "../../../packages/core/src/approval-replay";
-import { requests } from "./billing-observations";
+import {
+  requests,
+  investigationReceipt,
+  serviceCaptures,
+  type Investigation,
+  type Capture,
+} from "./billing-observations";
+import { IncidentDesk } from "./IncidentDesk";
 import { initial } from "./case-selection";
 import "./rollout.css";
 
@@ -226,6 +233,7 @@ function Cases({
 export function Rollout({ view, caseId }: { view: string | null; caseId: string | null }) {
   const detail = view === "customer" || view === "evidence" || view === "cases" ? view : null;
   const panel = useRef<HTMLDivElement>(null);
+  const assignment = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!detail || !panel.current) return;
     panel.current.focus({ preventScroll: true });
@@ -304,18 +312,41 @@ export function Rollout({ view, caseId }: { view: string | null; caseId: string 
         : "The team completes all " +
           counts.validRuns +
           " restarts with enough votes and no manager objection. No restart goes ahead with too few votes.";
-  const situation =
-    "Ada’s $49 credit is missing. In CorpOS, software agents pass work between teams. People decide whether to restart billing and risk interrupting payments for every customer.";
+  const [capture, setCapture] = useState<Capture>("B");
+  const [route, setRoute] = useState<Investigation | null>(
+    caseId || detail === "evidence" || detail === "cases" ? "incident" : null,
+  );
+  function changeReport(value: Capture) {
+    if (value === capture) return;
+    setCapture(value);
+    changeService("missing");
+    changePayment("ledger-only");
+  }
+  const investigative = route === "incident";
+  const receipt = investigationReceipt(route, capture);
+  const report =
+    "Report " +
+    capture +
+    " · " +
+    serviceCaptures[capture][2] +
+    " of the last 100 billing requests failed for other customers.";
+  const consequence = investigative
+    ? capture === "B"
+      ? "Operations owns the surge in failed payments. A restart could clear stalled requests. Check for a backlog first. Ada still needs a separate credit trace."
+      : "Failures are in the usual range. A restart could interrupt everyone’s payments without helping Ada. Compare the cost of tracing one credit."
+    : capture === "A"
+      ? "The current failure rate is typical. Payments can trace the original $49 without interrupting the service."
+      : "The credit gets attention, but no one owns the rise in billing failures. Other customers may still be unable to pay.";
+  const context =
+    "At 15:40 · " + report + " " + (receipt ? consequence : "No team has been assigned yet.");
   const responsibility =
-    selected === "ran"
-      ? "Operations must check payments after any restart."
-      : selected === "stopped"
+    results.current === "ran"
+      ? "Under CorpOS, Operations must check payments after any restart."
+      : results.current === "stopped"
         ? "Operations must resolve the manager’s objection before trying again."
-        : policy === "freeze"
-          ? "The director must lift the pause before Operations can proceed."
-          : tooSmall
-            ? "Restore the team to at least three eligible people before voting."
-            : "Ask a different person on duty to approve the restart.";
+        : tooSmall
+          ? "Restore the team to at least three eligible people before voting."
+          : "Ask another person on duty to approve the restart.";
   const followUp =
     payment === "posted-confirmed"
       ? "Support can confirm Ada’s credit."
@@ -351,138 +382,170 @@ export function Rollout({ view, caseId }: { view: string | null; caseId: string 
         </nav>
         <main>
           <div class="ro-heading">
-            <span class="ro-tag">Operations director / Simulation / Case {row.id}</span>
+            <span class="ro-tag">Operations director / Fictional shift</span>
             <h1>
-              Who can restart billing<span>?</span>
+              One missing credit or a billing failure<span>?</span>
             </h1>
             <p>
-              {situation} <strong>Do two accounts always mean two people?</strong>
+              Finance recorded Ada’s $49 refund. She still can’t see it. The same service handles
+              credits and payments. Restarting it could interrupt every customer at checkout.
+              <strong> Who needs to act before the shift ends?</strong>
             </p>
           </div>
-          <ol class="ro-handoffs" aria-label="How agents pass the work between teams">
-            <li>
-              <strong>Support</strong> requests a refund
-            </li>
-            <li>
-              <strong>Finance</strong> asks for a billing check
-            </li>
-            <li>
-              <strong>Operations</strong> proposes a restart
-            </li>
-          </ol>
-          <div class="ro-policies" role="group" aria-label="Choose your approval rule">
-            {policies.map((p) => (
-              <button type="button" key={p} aria-pressed={policy === p} onClick={() => choose(p)}>
-                {title[p]}
-              </button>
-            ))}
-          </div>
-          <div class="ro-edit">
-            {ownerOptions("first")}
-            <label>
-              Between votes
-              <select
-                value={change}
-                onChange={(e) => apply({ ...input, change: e.currentTarget.value as Change })}
-              >
-                {changes.map((key) => (
-                  <option key={key} value={key}>
-                    {events[key]}
-                  </option>
+          <IncidentDesk
+            capture={capture}
+            route={route}
+            changeReport={changeReport}
+            decide={(value) => {
+              setRoute(value);
+              requestAnimationFrame(() => assignment.current?.scrollIntoView({ block: "start" }));
+            }}
+          />
+          {receipt && (
+            <div ref={assignment} class="incident-action" data-route={route} aria-live="polite">
+              <div>
+                <span class="ro-tag">Assigned to {receipt.owner}</span>
+                <h2>{investigative ? "Review the restart request" : "No restart requested"}</h2>
+                <p>{consequence}</p>
+                {investigative ? (
+                  <p>
+                    Software agents can pass a billing check from Finance to Operations. The current
+                    ticket keeps the original staff list. CorpOS asks whether the people who voted
+                    still have a say.
+                  </p>
+                ) : (
+                  <p>Check the original refund with the bank. {followUp}</p>
+                )}
+              </div>
+              {!investigative && <a href="#rollout?view=customer">Brief the next shift →</a>}
+            </div>
+          )}
+          {investigative && (
+            <>
+              <h2 class="incident-vote">
+                Who can restart billing? <span class="ro-tag">Case {row.id}</span>
+              </h2>
+              <div class="ro-policies" role="group" aria-label="Choose your approval rule">
+                {policies.map((p) => (
+                  <button
+                    type="button"
+                    key={p}
+                    aria-pressed={policy === p}
+                    onClick={() => choose(p)}
+                  >
+                    {title[p]}
+                  </button>
                 ))}
-              </select>
-            </label>
-            {ownerOptions("second")}
-            <button
-              type="button"
-              onClick={() => {
-                choose("labels");
-                apply({
-                  first: "alice@corpos.local",
-                  second: "agent_support",
-                  stop: false,
-                  change: "none",
-                });
-              }}
-            >
-              Try one person twice
-            </button>
-          </div>
-          <div
-            data-history={row.id}
-            class="ro-timeline"
-            data-rollout={selected}
-            data-match={String(same)}
-          >
-            <ol aria-label="Shift timeline">
-              <li class={change !== "none" ? "ro-off" : "ro-on"}>
-                <time>15:50</time>
-                <div class="ro-point" aria-hidden="true">
-                  {firstOwner[0]}
-                </div>
-                <strong>{names[first]}</strong>
-                <span>{firstOwner} votes yes</span>
-              </li>
-              <li class={change !== "none" ? "ro-off" : "ro-on"}>
-                <time>16:00</time>
-                <label>
-                  <input
-                    type="checkbox"
-                    aria-label="Change shift"
-                    checked={change !== "none"}
-                    onChange={(e) =>
-                      apply({ ...input, change: e.currentTarget.checked ? "replace" : "none" })
-                    }
-                  />
-                  <strong>Change shift</strong>
-                </label>
-                <span>{events[change]}</span>
-              </li>
-              <li class={stop ? "ro-block" : "ro-on"}>
-                <time>16:05</time>
-                <label>
-                  <input
-                    type="checkbox"
-                    aria-label="Manager blocks restart before the second vote"
-                    checked={stop}
-                    onChange={(e) => apply({ ...input, stop: e.currentTarget.checked })}
-                  />
-                  <strong>Manager blocks restart</strong>
-                </label>
-                <span>{stop ? "On" : "Off"}</span>
-              </li>
-              <li class="ro-on">
-                <time>16:10</time>
-                <div class="ro-point" aria-hidden="true">
-                  {votes.atReview ? secondOwner[0] : "–"}
-                </div>
-                <strong>{names[second]}</strong>
-                <span>{votes.atReview ? secondOwner + " votes yes" : "No eligible voter"}</span>
-              </li>
-            </ol>
-            <div class="ro-result" aria-live="polite">
-              <div data-proposed={selected}>
-                <span class="ro-tag">Proposed rule</span>
-                <strong>{outcome[selected]}</strong>
               </div>
-              <div data-safeguard={results.current}>
-                <span class="ro-tag">CorpOS safeguard</span>
-                <strong>{outcome[results.current]}</strong>
+              <div class="ro-edit">
+                {ownerOptions("first")}
+                <label>
+                  Between votes
+                  <select
+                    value={change}
+                    onChange={(e) => apply({ ...input, change: e.currentTarget.value as Change })}
+                  >
+                    {changes.map((key) => (
+                      <option key={key} value={key}>
+                        {events[key]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {ownerOptions("second")}
+                <button
+                  type="button"
+                  onClick={() => {
+                    choose("labels");
+                    apply({
+                      first: "alice@corpos.local",
+                      second: "agent_support",
+                      stop: false,
+                      change: "none",
+                    });
+                  }}
+                >
+                  Try one person twice
+                </button>
               </div>
-            </div>
-          </div>
-          <div class="ro-brief ro-explain">
-            <p aria-live="polite">
-              <strong>{same ? "Rules agree." : "Rules disagree."}</strong> {explanation} {impact}
-              <span class="ro-next">
-                {responsibility} {followUp}
-              </span>
-            </p>
-            <div class="ro-branch">
-              <a href="#rollout?view=customer">Brief the next shift →</a>
-              <a href="#rollout?view=evidence">Technical check →</a>
-            </div>
-          </div>
+              <div
+                data-history={row.id}
+                class="ro-timeline"
+                data-rollout={selected}
+                data-match={String(same)}
+              >
+                <ol aria-label="Shift timeline">
+                  <li class={change !== "none" ? "ro-off" : "ro-on"}>
+                    <time>15:50</time>
+                    <div class="ro-point" aria-hidden="true">
+                      {firstOwner[0]}
+                    </div>
+                    <strong>{names[first]}</strong>
+                    <span>{firstOwner} votes yes</span>
+                  </li>
+                  <li class={change !== "none" ? "ro-off" : "ro-on"}>
+                    <time>16:00</time>
+                    <label>
+                      <input
+                        type="checkbox"
+                        aria-label="Change shift"
+                        checked={change !== "none"}
+                        onChange={(e) =>
+                          apply({ ...input, change: e.currentTarget.checked ? "replace" : "none" })
+                        }
+                      />
+                      <strong>Change shift</strong>
+                    </label>
+                    <span>{events[change]}</span>
+                  </li>
+                  <li class={stop ? "ro-block" : "ro-on"}>
+                    <time>16:05</time>
+                    <label>
+                      <input
+                        type="checkbox"
+                        aria-label="Manager blocks restart before the second vote"
+                        checked={stop}
+                        onChange={(e) => apply({ ...input, stop: e.currentTarget.checked })}
+                      />
+                      <strong>Manager blocks restart</strong>
+                    </label>
+                    <span>{stop ? "On" : "Off"}</span>
+                  </li>
+                  <li class="ro-on">
+                    <time>16:10</time>
+                    <div class="ro-point" aria-hidden="true">
+                      {votes.atReview ? secondOwner[0] : "–"}
+                    </div>
+                    <strong>{names[second]}</strong>
+                    <span>{votes.atReview ? secondOwner + " votes yes" : "No eligible voter"}</span>
+                  </li>
+                </ol>
+                <div class="ro-result" aria-live="polite">
+                  <div data-proposed={selected}>
+                    <span class="ro-tag">Proposed rule</span>
+                    <strong>{outcome[selected]}</strong>
+                  </div>
+                  <div data-safeguard={results.current}>
+                    <span class="ro-tag">CorpOS safeguard</span>
+                    <strong>{outcome[results.current]}</strong>
+                  </div>
+                </div>
+              </div>
+              <div class="ro-brief ro-explain">
+                <p aria-live="polite">
+                  <strong>{same ? "Rules agree." : "Rules disagree."}</strong> {explanation}{" "}
+                  {impact}
+                  <span class="ro-next">
+                    {responsibility} {followUp}
+                  </span>
+                </p>
+                <div class="ro-branch">
+                  <a href="#rollout?view=customer">Brief the next shift →</a>
+                  <a href="#rollout?view=evidence">Technical check →</a>
+                </div>
+              </div>
+            </>
+          )}
           {detail && (
             <div
               class="ro-detail"
@@ -497,20 +560,23 @@ export function Rollout({ view, caseId }: { view: string | null; caseId: string 
                 <DirectorHandoff
                   selection={plan}
                   change={(patch) => setPlan({ ...plan, ...patch })}
-                  id={row.id}
-                  policy={title[policy]}
-                  result={selected}
-                  votes={votes.distinct}
+                  id={investigative ? row.id : route === "payments" ? "Credit trace" : "Unassigned"}
+                  policy={investigative ? title[policy] : "No restart requested"}
+                  context={context}
                   decision={
-                    outcome[selected] +
-                    " · " +
-                    names[first] +
-                    " and " +
-                    names[second] +
-                    " · " +
-                    explanation +
-                    " " +
-                    impact
+                    !investigative
+                      ? receipt
+                        ? "Ask Payments to check the original refund with the bank."
+                        : "Choose the first team to investigate."
+                      : outcome[selected] +
+                        " · " +
+                        names[first] +
+                        " and " +
+                        names[second] +
+                        " · " +
+                        explanation +
+                        " " +
+                        impact
                   }
                   service={service}
                   payment={payment}
@@ -520,6 +586,12 @@ export function Rollout({ view, caseId }: { view: string | null; caseId: string 
               )}
               {detail === "evidence" && (
                 <>
+                  {!investigative && (
+                    <p>
+                      Compare a hypothetical restart below. It does not change your team’s
+                      assignment.
+                    </p>
+                  )}
                   <p>
                     CorpOS checks whether both voters still have authority when the second vote
                     arrives. Two names on the request can represent the same person. The team needs
@@ -553,71 +625,102 @@ export function Rollout({ view, caseId }: { view: string | null; caseId: string 
                   <a href="#rollout?view=cases">Inspect all 288 requests →</a>
                 </>
               )}
-              {detail === "cases" && <Cases apply={apply} current={row} policy={policy} />}
+              {detail === "cases" && (
+                <Cases
+                  apply={(value) => {
+                    apply(value);
+                    setRoute("incident");
+                  }}
+                  current={row}
+                  policy={policy}
+                />
+              )}
               <a class="ro-return" href="#rollout">
-                ↑ Return to shift timeline
+                {investigative ? "↑ Return to shift timeline" : "↑ Return to billing reports"}
               </a>
             </div>
           )}
-          <div class="ro-scale">
-            <div>
-              <span class="ro-tag">Policy comparison / 288 example requests</span>
-              <h2>What changes across shifts?</h2>
-              <p>
-                CorpOS requires at least three people on duty who can approve a restart. Two of them
-                must vote yes. A manager can still block the restart even when both agree.
-              </p>
-            </div>
-            <div class="ro-chart">
-              <div class="ro-line" aria-hidden="true">
-                <span>Billing restarts</span>
-                <span>Too few votes</span>
-                <span>Needless delays</span>
-                <span>Enough votes</span>
+          {investigative && (
+            <>
+              <div class="ro-scale">
+                <div>
+                  <span class="ro-tag">Policy comparison / 288 example requests</span>
+                  <h2>What changes across shifts?</h2>
+                  <p>
+                    CorpOS requires at least three people on duty who can approve a restart. Two of
+                    them must vote yes. A manager can still block the restart even when both agree.
+                  </p>
+                </div>
+                <div class="ro-chart">
+                  <div class="ro-line" aria-hidden="true">
+                    <span>Billing restarts</span>
+                    <span>Too few votes</span>
+                    <span>Needless delays</span>
+                    <span>Enough votes</span>
+                  </div>
+                  {policies.map((p) => {
+                    const score = summaries[p];
+                    return (
+                      <button
+                        type="button"
+                        key={p}
+                        class="ro-line"
+                        aria-pressed={policy === p}
+                        onClick={() => choose(p)}
+                        aria-label={
+                          title[p] +
+                          ". " +
+                          score.earlyRuns +
+                          " restarts with too few votes, " +
+                          score.blockedRuns +
+                          " needless delays, " +
+                          score.validRuns +
+                          " restarts with enough votes."
+                        }
+                      >
+                        <span>{title[p]}</span>
+                        {[score.earlyRuns, score.blockedRuns, score.validRuns].map((n, i) => (
+                          <span key={i}>
+                            <i style={{ width: (n / summaries.labels.earlyRuns) * 100 + "%" }} />
+                            {n}
+                          </span>
+                        ))}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              {policies.map((p) => {
-                const score = summaries[p];
-                return (
-                  <button
-                    type="button"
-                    key={p}
-                    class="ro-line"
-                    aria-pressed={policy === p}
-                    onClick={() => choose(p)}
-                    aria-label={
-                      title[p] +
-                      ". " +
-                      score.earlyRuns +
-                      " restarts with too few votes, " +
-                      score.blockedRuns +
-                      " needless delays, " +
-                      score.validRuns +
-                      " restarts with enough votes."
-                    }
-                  >
-                    <span>{title[p]}</span>
-                    {[score.earlyRuns, score.blockedRuns, score.validRuns].map((n, i) => (
-                      <span key={i}>
-                        <i style={{ width: (n / summaries.labels.earlyRuns) * 100 + "%" }} />
-                        {n}
-                      </span>
-                    ))}
-                  </button>
-                );
-              })}
+              <div class="ro-brief" aria-live="polite" data-rollout-total={policy}>
+                <strong>{title[policy]}</strong>
+                <p>
+                  {summary} {next[policy]}
+                </p>
+                <a href="#rollout?view=cases">Review the cases →</a>
+              </div>
+            </>
+          )}
+          {receipt && (
+            <div class="incident-review">
+              <h2>Would a checklist do the job?</h2>
+              <p>
+                Have the duty lead compare these same cases with a ticket that names the current
+                voters and the person calling Ada. Count premature restarts, needless delays and
+                credits Support actually confirms. Keep the checklist if it does as well with less
+                staff time.
+              </p>
+              <a
+                href="https://github.com/SafetyMP/SafetyMP/blob/main/docs/lessons/corp.md"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                SafetyMP · Who keeps the authority when a shift changes?
+              </a>
             </div>
-          </div>
-          <div class="ro-brief" aria-live="polite" data-rollout-total={policy}>
-            <strong>{title[policy]}</strong>
-            <p>
-              {summary} {next[policy]}
-            </p>
-            <a href="#rollout?view=cases">Review the cases →</a>
-          </div>
+          )}
           <footer>
             The timeline simulates a decision. No money moves and no billing service restarts. These
             examples do not measure real interruptions or losses.{" "}
-            <a href="#rollout?view=evidence">Check the results</a>
+            {receipt && <a href="#rollout?view=evidence">Check the results</a>}
           </footer>
         </main>
       </div>

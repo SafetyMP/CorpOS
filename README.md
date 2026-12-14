@@ -1,12 +1,16 @@
 # CorpOS
 
-**Which approval rule would you trust for a shared billing restart?** When Ada’s $49 credit goes missing, Finance asks Operations to check billing. The team proposes a restart that could interrupt payments for everyone. One of the two voters goes off duty before the second vote. CorpOS lets teams rehearse a company day where software agents transfer work across departments. People retain authority over changes that could disrupt customers.
+**One missing credit or a billing failure?** Support has one complaint. Finance recorded a $49 refund, but Ada still can’t see it. Check other customers’ payments before deciding whether to trace her credit or ask Operations to investigate a shared failure.
 
-[Try the rollout simulation](https://safetymp.github.io/CorpOS/) · [Documentation](docs/README.md) · [Contributing](.github/CONTRIBUTING.md)
+CorpOS rehearses a company day where software agents can pass work between teams. People keep authority over changes that might disrupt customers. [SafetyMP examines who retains that authority at shift change](https://github.com/SafetyMP/SafetyMP/blob/main/docs/lessons/corp.md).
+
+[Try the billing incident](https://safetymp.github.io/CorpOS/) · [Documentation](docs/README.md) · [Contributing](.github/CONTRIBUTING.md)
 
 ## Demo
 
-Choose how to count votes. Change who’s on duty or let a manager block the restart. Across 288 example requests, trusting the original staff list allows 60 restarts without enough votes. Pausing every request causes 36 needless delays. Open [Technical details](https://safetymp.github.io/CorpOS/#rollout?view=evidence) to see which votes counted and how the agents passed the work along. Choose **Try one person twice**, then use **Technical check** to test a second voter without changing your decision. In **Brief the next shift**, decide what Support can tell Ada and what the next month of staffing would cost. [Explore the same cases](docs/guides/approval-replay.md).
+- Compare **Report A** and **Report B**. Route one credit to Payments or propose a shared restart. Both paths lead to **Brief the next shift**. Check what Support can tell Ada and decide whether a 30-day pilot justifies the staff time.
+- If you request a restart, choose how to count votes. Across 288 example requests, trusting the original staff list allows 60 restarts without enough votes. Pausing every request causes 36 needless delays.
+- Choose **Try one person twice**, then **Technical check** to test another voter without changing the business decision. [Inspect the agents’ handoffs](https://safetymp.github.io/CorpOS/#rollout?view=evidence) or [walk through the cases](docs/guides/approval-replay.md).
 
 These counts describe a fixed test set. The browser runs locally with fictional identities, without a login, live payments or service changes.
 

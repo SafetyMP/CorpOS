@@ -2,11 +2,17 @@
 
 [Try the timeline](https://safetymp.github.io/CorpOS/) · [Follow the handoffs](https://safetymp.github.io/CorpOS/#rollout?view=evidence) · [Run the company day](../../README.md#quick-start)
 
-A ticket shows two approvals to restart the billing service. Before the second vote, the shift changes. Does the person who cast the first vote still have authority? A platform lead can test that question without calling a live service.
+## Route the complaint
+
+[Open the billing incident](https://safetymp.github.io/CorpOS/). Finance has recorded a $49 refund. Ada cannot see it. The service reports show separate samples of other customers’ requests.
+
+1. Choose **Report A** and **Trace Ada’s credit only**. The samples stay within one or two failures per 100. Payments can investigate without interrupting billing. Select **Brief the next shift** to see what remains open.
+2. Switch to **Report B**. Now 18 of the last 100 requests failed. The same credit trace leaves the wider issue unassigned. This increase alone cannot establish the cause or confirm that a restart will help.
+3. Return to the reports and choose **Investigate and propose a restart**. Operations takes responsibility for the incident, but Support still owes Ada an answer. The proposed restart could interrupt payments for everyone.
 
 ## Choose a rollout rule
 
-[Open the operations simulation](https://safetymp.github.io/CorpOS/). A director needs to limit unauthorized service changes without delaying legitimate work. Compare the same two votes under three proposed rules.
+A ticket shows two approvals to restart the billing service. Before the second vote, the shift changes. Does the person who cast the first vote still have authority?
 
 1. Select **Use the original staff list**. In case B027, Alice leaves before Bob votes. The original list still counts Alice’s vote, allowing a restart.
 2. **Check who’s on duty** counts only voters who remain eligible. B027 waits for another vote. Clear **Change shift** to keep Alice eligible and allow the restart on B025.

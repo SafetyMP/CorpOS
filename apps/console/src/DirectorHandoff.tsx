@@ -1,10 +1,10 @@
 import { useState } from "preact/hooks";
 import {
-  buildShiftHandoff,
+  planFollowUp,
   type ServiceReading,
   type ShiftEvidence,
 } from "../../../packages/core/src/shift-handoff";
-import { type Outcome } from "../../../packages/core/src/approval-replay";
+
 import { Pilot } from "./BillingCase";
 import { type CaseProps } from "./case-selection";
 
@@ -19,8 +19,7 @@ type Props = CaseProps & {
   id: string;
   policy: string;
   decision: string;
-  result: Outcome;
-  votes: number;
+  context: string;
   service: Service;
   payment: ShiftEvidence["payment"];
   changeService: (s: Service) => void;
@@ -31,8 +30,7 @@ export function DirectorHandoff({
   id,
   policy,
   decision,
-  result,
-  votes,
+  context,
   service,
   payment,
   changeService,
@@ -40,17 +38,7 @@ export function DirectorHandoff({
   selection,
   change,
 }: Props) {
-  const brief = buildShiftHandoff({
-    runtime: {
-      review: result === "pending" ? "pending" : "approved",
-      adapter:
-        result === "ran"
-          ? "reported-success"
-          : result === "stopped"
-            ? "no-success-reported"
-            : "unobserved",
-      votes,
-    },
+  const brief = planFollowUp({
     service: samples[service],
     payment,
   });
@@ -63,8 +51,8 @@ export function DirectorHandoff({
   return (
     <>
       <p>
-        Finance recorded a $49 refund. A restart cannot establish whether the bank posted it. Try
-        changing the two reports separately.
+        At the next shift, check the latest billing reading and the bank’s response separately.
+        Payment failures cannot establish whether Ada’s $49 arrived.
       </p>
       <div class="ro-edit ro-checks">
         <label>
@@ -89,6 +77,7 @@ export function DirectorHandoff({
       </div>
       <div class="ro-note" aria-live="polite" data-brief={id}>
         <h3>Shift brief · {id}</h3>
+        <p>{context}</p>
         <p>
           <strong>{policy}</strong> · {decision}
         </p>
@@ -102,7 +91,7 @@ export function DirectorHandoff({
             : "Trace the credit before issuing another refund."}
         </p>
       </div>
-      <CustomerReply key={[id, policy, service, payment].join("-")} posted={posted} />
+      <CustomerReply key={[id, policy, context, service, payment].join("-")} posted={posted} />
       <details class="ro-pilot">
         <summary>Plan the next 30 days</summary>
         <Pilot selection={selection} change={change} />

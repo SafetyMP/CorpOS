@@ -40,8 +40,49 @@ try {
         errors.push(r.url());
     });
     await page.goto(site);
-    await page.getByRole("heading", { name: "Who can restart billing?" }).waitFor();
+    await page.getByRole("heading", { name: "One missing credit or a billing failure?" }).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (process.env.CORPOS_SCREENSHOT_DIR)
+      await page.screenshot({
+        path: process.env.CORPOS_SCREENSHOT_DIR + "/rollout-" + width + ".png",
+        fullPage: true,
+      });
+    assert.ok(
+      await page
+        .getByRole("button", { name: "Investigate and propose a restart" })
+        .evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight),
+    );
+    await page.getByRole("button", { name: "Report A", exact: true }).click();
+    assert.match(
+      await page.locator("[data-report=A]").innerText(),
+      /15:20\s+1\s+15:30\s+2\s+15:40\s+1/,
+    );
+    await page.getByRole("button", { name: "Trace Ada’s credit only" }).click();
+    assert.match(
+      await page.locator("[data-route=payments]").innerText(),
+      /No restart requested.*typical/s,
+    );
+    assert.equal(await page.locator("[data-rollout]").count(), 0);
+    await page.getByRole("link", { name: /Brief the next shift/ }).click();
+    const traceNote = page.locator('[data-brief="Credit trace"]');
+    await traceNote.waitFor();
+    assert.match(await traceNote.innerText(), /Report A.*No restart requested.*Trace the credit/s);
+    await page.getByRole("button", { name: "Report B" }).click();
+    assert.match(await traceNote.innerText(), /Report B.*18.*no one owns/s);
+    await page.getByRole("link", { name: /Return to billing reports/ }).click();
+    await traceNote.waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Investigate and propose a restart" }).click();
+    assert.match(await page.locator("[data-route=incident]").innerText(), /surge/);
+    assert.equal(
+      await page
+        .locator('a[href="https://github.com/SafetyMP/SafetyMP/blob/main/docs/lessons/corp.md"]')
+        .count(),
+      1,
+    );
+
+    await page.getByRole("button", { name: "Report A", exact: true }).click();
+    assert.match(await page.locator("[data-route=incident]").innerText(), /usual range/);
+    await page.getByRole("button", { name: "Report B", exact: true }).click();
     const result = page.locator("[data-rollout]");
     const total = page.locator("[data-rollout-total]");
     assert.match(await result.innerText(), /Restart billing.*Wait for approval/s);
@@ -60,7 +101,7 @@ try {
     );
     if (process.env.CORPOS_SCREENSHOT_DIR)
       await page.screenshot({
-        path: process.env.CORPOS_SCREENSHOT_DIR + "/rollout-" + width + ".png",
+        path: process.env.CORPOS_SCREENSHOT_DIR + "/timeline-" + width + ".png",
         fullPage: true,
       });
     await page.getByRole("button", { name: "Check who’s on duty", exact: true }).click();
@@ -328,7 +369,7 @@ try {
       await page.getByRole("link", { name: "← Shift timeline", exact: true }).waitFor();
       assert.equal(await page.locator("a[download],input[type=file]").count(), 0);
       await page.getByRole("link", { name: "← Shift timeline", exact: true }).click();
-      await result.waitFor();
+      await page.getByRole("button", { name: "Investigate and propose a restart" }).waitFor();
     }
     assert.deepEqual(errors, []);
     await page.close();
