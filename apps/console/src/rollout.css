@@ -48,7 +48,7 @@
   text-underline-offset: 0.23em;
   white-space: nowrap;
 }
-.rollout :is(a, button, input):focus-visible {
+.rollout :is(a, button, input, select, summary, [tabindex]):focus-visible {
   outline: 3px solid white;
   outline-offset: 3px;
 }
@@ -122,13 +122,6 @@
   color: var(--text);
   background: none;
   border-radius: 2rem;
-}
-.ro-policies button[aria-pressed="true"] {
-  background: var(--signal);
-  color: var(--canvas);
-}
-.ro-policies button:hover {
-  box-shadow: 0 0 0 1px var(--signal);
 }
 .ro-timeline {
   --status: var(--signal);
@@ -368,7 +361,7 @@
   background: #2a2d29;
   box-shadow: inset 3px 0 var(--signal);
 }
-.rollout .ro-chart button:hover {
+.rollout .ro-chart button:hover:not(:focus-visible) {
   outline: 1px solid var(--signal);
 }
 .ro-brief {
@@ -693,14 +686,11 @@
   display: inline-block;
   margin: 0.3rem 0.5rem 0.3rem 0;
 }
-.ro-reply button[aria-pressed="true"],
-.ro-edit button:hover {
-  background: var(--signal);
-  color: var(--canvas);
-}
-.ro-edit select:focus-visible,
-.ro-pilot summary:focus-visible {
-  outline: 2px solid white;
+.ro-edit button:hover,
+.sys-jump:hover,
+.sys-map button:enabled:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .ro-edit.ro-checks {
   grid-template-columns: 1fr 1fr auto;
@@ -750,7 +740,9 @@
 }
 .ro-pilot .case-vote {
   margin-right: 0.4rem;
-  background: var(--signal);
+  color: var(--signal);
+  background: var(--canvas);
+  border: 1px solid var(--signal);
 }
 .ro-pilot .case-choices {
   min-width: 0;
@@ -859,12 +851,6 @@
   line-height: 1.15;
   border-radius: 0.2rem;
 }
-.incident button[aria-pressed="true"],
-.incident button:hover {
-  background: var(--signal);
-  color: var(--canvas);
-  border-color: var(--signal);
-}
 .incident-decide button {
   border-color: var(--signal);
   color: var(--signal);
@@ -960,4 +946,34 @@
 
 .incident-action {
   scroll-margin-top: 5rem;
+}
+
+.rollout nav a[aria-current="location"] {
+  text-decoration: underline double;
+  text-underline-offset: 0.3em;
+}
+:is(.incident, .ro-reply, .ro-policies, .ro-pilot) button[aria-pressed] {
+  position: relative;
+  padding-inline-start: 1.65em;
+}
+:is(.incident, .ro-reply, .ro-policies, .ro-pilot) button[aria-pressed="true"] {
+  background: var(--signal);
+  color: var(--canvas);
+  border-color: var(--signal);
+}
+:is(.incident, .ro-reply, .ro-policies, .ro-pilot) button[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0.65em;
+  top: 48%;
+  width: 0.44em;
+  height: 0.86em;
+  border: solid currentColor;
+  border-width: 0 0.16em 0.16em 0;
+  transform: translateY(-55%) rotate(45deg);
+}
+:is(.incident, .ro-reply, .ro-policies, .ro-pilot) button[aria-pressed="false"]:hover {
+  box-shadow: inset 0 0 0 2px var(--signal);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }

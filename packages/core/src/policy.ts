@@ -9,14 +9,9 @@ import { now } from "./types.js";
 import type { AuditLog } from "./audit.js";
 import { evaluateThreeLayer, type EnforcementMode } from "./authz.js";
 
-export function globMatch(pattern: string, name: string): boolean {
-  if (pattern === name || pattern === "*") return true;
-  if (pattern.endsWith(".*")) {
-    const prefix = pattern.slice(0, -2);
-    return name === prefix || name.startsWith(`${prefix}.`);
-  }
-  return false;
-}
+import { globMatch } from "./tool-pattern.js";
+
+export { globMatch };
 
 function ladderEffect(risk: RiskLevel, maxAuto: number, requiresApproval?: boolean): Effect {
   const withinLimit = risk <= maxAuto;
