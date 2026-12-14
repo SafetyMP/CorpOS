@@ -1,21 +1,19 @@
 import { useMemo, useState } from "preact/hooks";
-import { challengeCsv } from "../../../packages/core/src/approval-comparison";
 import {
   examples,
   sample,
   findings,
   approvalHandoff,
-  serializeHandoff,
   type Example,
 } from "../../../packages/core/src/approval-handoff";
-import { events, names, status, download } from "./ApprovalReplay";
+import { events, names, status } from "./ApprovalReplay";
 
 const shown = { ...status, missing: "Missing", unknown: "Unknown" };
 
 export function ApprovalComparison() {
   const [example, choose] = useState<Example>("Ticket owners");
   const [history, select] = useState<string | null>(null);
-  const { counts, rows, csv } = useMemo(() => sample(example), [example]);
+  const { counts, rows } = useMemo(() => sample(example), [example]);
   const exceptions = rows.filter((row) => row.result !== "match");
   const row = rows.find((r) => r.id === history) ?? exceptions[0];
   const index = exceptions.indexOf(row);
@@ -155,54 +153,17 @@ export function ApprovalComparison() {
                 <p>{report.nextStep}</p>
               </div>
               <div class="comparison-tools">
-                <a
-                  class="handoff-link"
-                  href={
-                    "data:application/json;charset=utf-8," +
-                    encodeURIComponent(serializeHandoff(report))
-                  }
-                  download={"corpos-handoff-" + row.id + ".json"}
-                >
-                  Download handoff
+                <a class="handoff-link" href={"#rollout?view=evidence&case=" + row.id}>
+                  Work case {row.id} on the timeline
                 </a>
-                <button type="button" class="reference-link" onClick={() => download(input)}>
-                  {row.result === "missing" || row.result === "unknown" || row.result === "match"
-                    ? "Download reference replay"
-                    : "Download this regression"}
-                </button>
               </div>
               <p class="approval-note">
-                The handoff records {row.id}, the comparison and the next step for the{" "}
-                {report.owner.toLowerCase()}. The separate replay tests CorpOS alone. Neither file
-                runs the other rule.
+                The timeline keeps both voters, the staffing change and the manager’s decision.
+                Change one fact to see what would happen under a different rule. The example above
+                reports a simulated comparison only.
               </p>
             </section>
           </div>
-          <section class="comparison-files">
-            <h2>Compare a rule offline</h2>
-            <p>
-              Use the same histories in an isolated test. Replace the last column with each observed
-              outcome. Run the local checker to create a handoff or verify one against your CSV.
-              Files stay on your machine.
-            </p>
-            <div class="comparison-tools">
-              <a
-                href={"data:text/csv;charset=utf-8," + encodeURIComponent(challengeCsv())}
-                download="approval-challenges.csv"
-              >
-                Download challenges
-              </a>
-              <a
-                href={"data:text/csv;charset=utf-8," + encodeURIComponent(csv)}
-                download="approval-results.csv"
-              >
-                Download test CSV
-              </a>
-              <a href="https://github.com/SafetyMP/CorpOS/blob/main/docs/guides/approval-replay.md#compare-another-rule">
-                Local checker guide
-              </a>
-            </div>
-          </section>
         </main>
       </div>
     </div>

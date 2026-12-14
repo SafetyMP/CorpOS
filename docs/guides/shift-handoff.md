@@ -8,7 +8,7 @@ Ada still has a missing credit and billing may still be unhealthy. The receiving
 | --- | --- |
 | Microsoft Agent Framework's sample checkpoints the workflow and re-emits an outstanding human review on restore.[1] | Durable recovery of review state is already a documented workflow. Do not add another agent framework or treat the pending decision as the whole handoff. |
 | Temporal's approval pattern waits on a timed signal and consumes a decision payload.[2] | Separate the approval decision from the later result rather than competing on how replies wake a workflow. |
-| Open Incident documents incident timelines with pinned events and prioritized follow-ups with deadlines.[3] | Keep the operational queue and incident response where they already live. Produce a plain-text note with distinct owners and evidence limits instead of asking teams to adopt a second incident tracker. |
+| Open Incident documents incident timelines with pinned events and prioritized follow-ups with deadlines.[3] | Keep the operational queue and incident response where they already live. Produce an inline briefing with distinct owners and evidence limits instead of asking teams to adopt a second incident tracker. |
 
 These are documented patterns, not a head-to-head execution comparison or a claim that other products cannot produce the same handoff.
 
@@ -25,7 +25,7 @@ These are documented patterns, not a head-to-head execution comparison or a clai
 
 The runtime records come from isolated in-memory company days. `decideException` receives the exact pending exception ID; the recorder reads its persisted voting state and its returned execution result. This avoids attributing activity to a case by a tool name found nearby in a mixed log. The audit sequence is verified within each replay, not used to authenticate external evidence. The health and payment inputs are **illustrative, preclassified scenarios**, not imported or verified observations. No real restart, payment, notifications, or browser writes to the API are performed. The default view intentionally pairs simulator success with both follow-ups still open.
 
-Lean generates the service recommendation table used by core and the browser. It proves that the `monitor` recommendation requires both an already-qualified current reading and a within-target result. It does not prove that a real reading is current, that deployment is safe, or that a service recovered. The test fixture reproduces all three published restart receipts with the real simulator. The browser exercises both stale and unrelated evidence and verifies that replacing a reading changes the actual downloaded note.
+Lean generates the service recommendation table used by core and the browser. It proves that the `monitor` recommendation requires both an already-qualified current reading and a within-target result. It does not prove that a real reading is current, that deployment is safe, or that a service recovered. The test fixture reproduces all three published restart receipts with the real simulator. The browser exercises both stale and unrelated evidence and verifies that replacing a reading changes the incoming team’s briefing.
 
 ```sh
 npx tsx scripts/record-shift-handoff.ts

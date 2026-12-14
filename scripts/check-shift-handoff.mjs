@@ -1,7 +1,7 @@
 // Build the Pages bundle with --base ./ first.
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { readFile } from "node:fs/promises";
+
 import { chromium } from "playwright";
 import { preview } from "vite";
 
@@ -19,8 +19,12 @@ try {
   assert.ok(address && typeof address === "object");
   const site = `http://127.0.0.1:${address.port}`;
   for (const width of [1280, 375]) {
-    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    const page = await browser.newPage({
+      acceptDownloads: false,
+      viewport: { width, height: 900 },
+    });
     const errors = [];
+    page.on("download", () => errors.push("Unexpected file"));
     const liveRequests = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("request", (request) => {
@@ -52,18 +56,15 @@ try {
     assert.match(await handoff.innerText(), /Keep billing under observation/);
     await handoff.getByLabel("Illustrative credit evidence").selectOption("posted-confirmed");
     assert.match(await handoff.innerText(), /Update Ada with confirmed posting/);
-    const download = page.waitForEvent("download");
-    await handoff.getByRole("button", { name: "Download shift note" }).click();
-    const data = await readFile(await (await download).path(), "utf8");
-    assert.match(data, /SIMULATION ONLY/);
-    assert.match(data, /Credit: Customer support — Update Ada with confirmed posting/);
+    await handoff.getByRole("button", { name: "Brief the incoming team" }).click();
+    const note = handoff.locator("[data-shift-brief]");
+    assert.match(await note.innerText(), /Customer support — Update Ada with confirmed posting/);
     await reading.selectOption("missing");
-    const nextDownload = page.waitForEvent("download");
-    await handoff.getByRole("button", { name: "Download shift note" }).click();
-    const updated = await readFile(await (await nextDownload).path(), "utf8");
-    assert.match(updated, /Service: Billing on-call — Get a current billing service reading/);
+    const updated = await note.innerText();
+    assert.match(updated, /Billing on-call — Get a current billing service reading/);
     assert.match(updated, /Do not retry the restart or issue another refund on this evidence/);
     assert.doesNotMatch(updated, /Keep billing under observation/);
+    assert.equal(await page.locator("a[download],input[type=file]").count(), 0);
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
@@ -73,7 +74,7 @@ try {
     await page.close();
   }
   console.log(
-    "Shift handoff: desktop and mobile verified saved receipts, current and mismatched evidence, owner changes, regenerated downloads, and no live API calls.",
+    "Shift handoff: desktop and mobile verified saved receipts, current and mismatched evidence, owner changes, inline shift updates, and no live API calls.",
   );
 } finally {
   await browser?.close();

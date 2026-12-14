@@ -21,7 +21,7 @@
   margin: auto;
   padding-bottom: 2.5rem;
 }
-.rollout :is(nav, nav strong, .ro-line, .ro-stop, label) {
+.rollout :is(nav, nav strong, .ro-line) {
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -639,5 +639,154 @@
     content: "→";
     color: var(--signal);
     margin-right: 0.75rem;
+  }
+}
+.ro-edit {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 1fr auto;
+  align-items: end;
+  gap: 0.8rem;
+  margin: 1rem 0;
+}
+.ro-edit label,
+.ro-reply legend {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.93rem;
+  min-width: 0;
+}
+.ro-edit select,
+.ro-edit button,
+.ro-reply button {
+  display: block;
+  font: inherit;
+  color: var(--text);
+  background: #292a30;
+  border: 1px solid #838691;
+  min-height: 44px;
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.32rem;
+  width: 100%;
+  margin-top: 0.25rem;
+}
+.ro-edit button,
+.ro-reply button {
+  width: auto;
+  color: var(--signal);
+  font-weight: 600;
+  font-size: 0.93rem;
+  border-color: var(--signal);
+}
+.ro-reply button {
+  display: inline-block;
+  margin: 0.3rem 0.5rem 0.3rem 0;
+}
+.ro-reply button[aria-pressed="true"],
+.ro-edit button:hover {
+  background: var(--signal);
+  color: var(--canvas);
+}
+.ro-edit select:focus-visible,
+.ro-pilot summary:focus-visible {
+  outline: 2px solid white;
+}
+.ro-edit.ro-checks {
+  grid-template-columns: 1fr 1fr auto;
+}
+.ro-branch {
+  display: grid;
+  gap: 0.45rem;
+}
+.ro-note,
+.ro-reaction {
+  border-left: 3px solid var(--signal);
+  padding: 0.7rem 1rem;
+  background: var(--canvas);
+  margin-bottom: 1rem;
+}
+.ro-note h3 {
+  margin: 0.25rem 0;
+}
+.ro-note p {
+  margin: 0.5rem 0;
+}
+.ro-reply {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.ro-pilot {
+  margin-top: 1rem;
+  --case-signal: var(--signal);
+  --case-muted: var(--muted);
+  --case-night: var(--canvas);
+  --case-control: #9395a1;
+  --case-ink: var(--text);
+  --case-panel: #191a1e;
+  --case-line: var(--rule);
+}
+.ro-pilot summary {
+  font-weight: bold;
+  color: var(--signal);
+  cursor: pointer;
+}
+.ro-pilot .case-result,
+.ro-pilot .case-reading,
+.ro-pilot .case-choices label:has(:checked) {
+  background: #303434;
+}
+.ro-pilot .case-vote {
+  margin-right: 0.4rem;
+  background: var(--signal);
+}
+.ro-pilot .case-choices {
+  min-width: 0;
+}
+@media (max-width: 840px) {
+  .ro-edit,
+  .ro-edit.ro-checks {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .ro-policies {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    border-radius: 0.5rem;
+  }
+  .ro-policies button {
+    border-radius: 0.25rem;
+  }
+}
+@media (max-width: 620px) {
+  .ro-edit label:nth-child(3) {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .ro-edit button {
+    line-height: 1.2;
+  }
+  .ro-detail .ro-edit.ro-checks {
+    grid-template-columns: 1fr;
+  }
+  .ro-pilot .case-result,
+  .ro-pilot .case-block {
+    padding: 0.8rem;
+  }
+  .ro-pilot .case-result strong {
+    font-size: 1.65rem;
+  }
+}
+
+.rollout .ro-edit label {
+  display: block;
+}
+@media (max-width: 620px) {
+  .ro-edit:not(.ro-checks) label:nth-child(2) {
+    grid-column: 1/-1;
+  }
+  .ro-edit:not(.ro-checks) button {
+    grid-column: 1/-1;
   }
 }

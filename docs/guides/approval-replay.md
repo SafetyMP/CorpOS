@@ -12,10 +12,13 @@ A ticket shows two approvals to restart the billing service. Before the second v
 2. **Check who’s on duty** counts only voters who remain eligible. B027 waits for another vote. Clear **Change shift** to keep Alice eligible and allow the restart on B025.
 3. **Pause every restart** leaves B025 waiting too. Turn on **Manager blocks restart** before the second vote and switch back to **Check who’s on duty**. In B026, both votes count but the manager prevents a restart.
 
-Select **Download decision brief** to save the example and the comparison for a team meeting. The chart always covers all 288 cases. Each combines one of six first votes, six second votes and four staffing situations. Each combination appears twice, with and without a manager’s objection.
+Choose **Try one person twice**. Alice and the Support account both belong to Alice. Counting accounts allows a restart. Choose **Check who’s on duty** and change the second vote to Bob. Both votes now count. Use **Technical check** to try another account or manager decision in a copy. **Restore original votes** reverses the trial.
+
+Select **Brief the next shift**. Turn the payment failures and the bank confirmation on and off independently. Decide what Support can tell Ada, then open **Plan the next 30 days** to compare staffing costs. The chart always covers all 288 cases. Each combines one of six first votes, six second votes and four staffing situations. Each combination appears twice, with and without a manager’s objection.
 
 | Rule | Early approvals | Restarts with too few votes | Valid approvals delayed | Needless delays | Restarts with enough votes |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| Count accounts | 168 | 84 | 0 | 0 | 36 |
 | Use the original staff list | 120 | 60 | 0 | 0 | 36 |
 | Pause every restart | 0 | 0 | 72 | 36 | 0 |
 | Check who’s on duty | 0 | 0 | 0 | 0 | 36 |
@@ -26,7 +29,7 @@ Managers prevent 60 of the 120 early approvals from turning into restarts. They 
 
 ### Keep the decision in view
 
-Open **Customer case** to see why Support still needs to trace the payment. **Technical details** shows how the two votes count under the selected policy and how agents handed work from Support to Finance to Operations. **Review the cases** lets you inspect all 288 examples without changing the timeline. The CSV export covers the selected policy. **Return to shift timeline** keeps your choices on this page. Reloading starts a fresh exercise.
+Open **Customer case** to see why Support still needs to trace the payment. **Technical details** shows how the two votes count under the selected policy and how agents handed work from Support to Finance to Operations. **Review the cases** loads your selected request into the timeline and shift brief. New cases start without a current billing report or bank confirmation. **Return to shift timeline** keeps your choices on this page. Reloading starts a fresh exercise.
 
 ## Read the result
 
@@ -45,17 +48,11 @@ Choose two vote labels from the three fictional owners and their three agent IDs
 
 The roster is fixed to these synthetic alternatives. The checkbox sets the stop before the second vote. The gateway checks it only once approval succeeds. A successful simulator response leaves service recovery and posting of Ada’s credit unverified.
 
-## Run a downloaded regression
+## Try the smallest disagreement
 
-After [installing dependencies](../../README.md#quick-start), select **Download regression** and use the actual download path. Keep live provider settings unset.
+The individual replay offers **Try the smallest disagreement** whenever the methods split. It removes the manager’s stop, then keeps the staffing change only when the two votes alone cannot reproduce the same approval disagreement. For a matching example, try reversing the manager’s decision.
 
-```sh
-corepack npm run replay:approval -- ~/Downloads/corpos-approval.json
-```
-
-The file contains one full history and its expected outcomes. If an approval decision differs, it also contains the shortest example preserving the same approval split **under deletion of events**. Both votes are necessary. The stop affects execution only. The reducer omits the roster event when the split survives without it. The reduced example can therefore have a different execution result. A matching control has no reduced example.
-
-The [checker](../../scripts/replay-approval.ts) validates the synthetic input and expected outputs against the current model. It runs each included history in a fresh in-memory company, submits both votes through the real [exception handler](../../packages/core/src/company.ts), reads the decision and adapter result, and checks the audit chain. The browser never submits a vote to an API. The export is a portable test input. It provides no proof of a real approval or authentic identity.
+The [local checker](../../scripts/replay-approval.ts) remains available to contributors. It replays test histories through the [exception handler](../../packages/core/src/company.ts) and checks the audit chain. Browser decisions stay in a fictional company.
 
 ## What the comparisons cover
 
@@ -63,7 +60,7 @@ The [browser model](../../packages/core/src/approval-replay.ts) compares three r
 
 The [test grid](../../test/approval-replay.test.ts) covers six choices for each vote, four roster states and two stop states. Among these 288 deliberately balanced combinations, the company simulation left 216 pending, approved but stopped 36 and returned adapter success for 36. Counting labels would grant 168 additional approvals. Resolving owners from the opening roster would grant 120 additional approvals. Neither simple rule withheld an approval accepted by the simulator in this grid. These counts include approvals followed by a stop. They describe the constructed histories, without estimating workplace error rates.
 
-A structured ticket can also recheck current owners. [LangGraph supports branching from a checkpoint](https://docs.langchain.com/oss/python/langgraph/use-time-travel), and the [OpenAI Agents SDK supports human review](https://openai.github.io/openai-agents-js/guides/human-in-the-loop/). An independent local comparison using LangGraph 1.3.3 with an explicit matching rule agreed with the [prior CorpOS simulator](https://github.com/SafetyMP/CorpOS/tree/d11c20800fcf53bb9a790fabefa98ef47a2e1aa5) and the browser model on all 288 outcomes. This is a custom rule, independent of framework defaults. The repository test suite runs only the CorpOS comparison. The added value here is a ready-to-run exercise and a downloadable failing example. Compare the time to identify the next owner and reproduce the mistake against your existing workflow before adopting it.
+A structured ticket can also recheck current owners. [LangGraph supports branching from a checkpoint](https://docs.langchain.com/oss/python/langgraph/use-time-travel), and the [OpenAI Agents SDK supports human review](https://openai.github.io/openai-agents-js/guides/human-in-the-loop/). An independent local comparison using LangGraph 1.3.3 with an explicit matching rule agreed with the [prior CorpOS simulator](https://github.com/SafetyMP/CorpOS/tree/d11c20800fcf53bb9a790fabefa98ef47a2e1aa5) and the browser model on all 288 outcomes. This is a custom rule, independent of framework defaults. The repository test suite runs only the CorpOS comparison. The added value here is a ready-to-run exercise and an editable example of a disagreement. Compare the time to identify the next owner and reproduce the mistake against your existing workflow before adopting it.
 
 ```sh
 corepack npm run build
@@ -78,33 +75,19 @@ node --import tsx scripts/check-approval-replay.ts
 
 ## Compare another rule
 
-A platform owner can put a proposed ticket rule through the same histories before deciding whether to pilot it. [Try the comparison](https://safetymp.github.io/CorpOS/#approval-check) and switch among the synthetic examples. The browser can download a test result file for each example. It never takes a file from you.
+A platform owner can put a proposed ticket rule through the same histories before deciding whether to pilot it. [Try the comparison](https://safetymp.github.io/CorpOS/#approval-check) and switch among the synthetic examples. Inspect both outcomes and the suggested next owner on the same screen.
 
 ### Walk through a missed stop
 
-1. Select **Ignore stop** and **Download test CSV**. The example checks owners correctly but runs every approved restart, including after a stop.
-2. After [setup](../../README.md#quick-start), run the commands below from the repository root with the path to your download. Keep all live providers disabled. The comparison returns exit code 2 because the counts include disagreements.
-3. Look up B018. Alice votes first, Bob votes second, and the stop is on. Both voters are eligible. CorpOS stops the simulated restart. The example runner reports a run. Reproduce the reference result in a fresh in-memory company.
-
-```sh
-node --import tsx scripts/compare-approvals.ts ~/Downloads/approval-results.csv
-node --import tsx scripts/compare-approvals.ts --replay B018 ~/Downloads/approval-results.csv > reference.json
-node --import tsx scripts/replay-approval.ts reference.json
-```
-
-The replay file contains **only the CorpOS reference**, even if a row is missing or unknown. Keep the original CSV, the comparison JSON and your test setup to reproduce the other rule. Always use the **full** history. Any reduced case describes a split among the three built-in approval rules. It can omit the execution stop that caused your discrepancy.
+Select **Ignore stop**. In B018 Alice and Bob qualify, but the manager blocked the restart. The example ignores that decision. Choose **Work case B018 on the timeline**. In **Technical check**, change the manager’s decision and inspect how the result changes. Restore the original votes and check that B018 still appears on the timeline.
 
 ### Hand one result to the next engineer
 
-Choose **Ignore stop** in the [comparison](https://safetymp.github.io/CorpOS/#approval-check). The first difference is **B018**. Both owners qualify and the stop is on. The example reports a run. The reference predicts a stop. Choose **Download handoff** to give the platform engineer both results, the full synthetic history, the vote owners, the finding and a next step in one JSON file. No live operation is available from the file.
-
 Use **History** to choose any row, including a match. In **Partial run**, compare B002 with B049. B002 arrived without a usable result. B049 never appeared. In either case the test owner needs evidence before the duty lead can draw a conclusion. **Next example** cycles through differences and gaps.
 
-From the repository root after [setup](../../README.md#quick-start), check the downloaded file with the local simulator. Keep live providers disabled.
+### Optional contributor checks
 
-```sh
-node --import tsx scripts/compare-approvals.ts --check-handoff ~/Downloads/corpos-handoff-B018.json
-```
+The exercise is complete in the browser. Contributors can also run the repository’s independent checks with their own synthetic observations.
 
 For a CSV from your own isolated test, generate a handoff and ask a second reviewer to compare the selected result with that CSV.
 
@@ -119,7 +102,7 @@ node --import tsx scripts/compare-approvals.ts --check-handoff B018.json observa
 
 ### Generate your own observations
 
-Export the challenge CSV from the browser or run this command locally.
+Generate the challenge CSV locally.
 
 ```sh
 node --import tsx scripts/compare-approvals.ts --challenges > approval-challenges.csv

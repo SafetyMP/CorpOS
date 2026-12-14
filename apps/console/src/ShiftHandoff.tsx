@@ -69,28 +69,7 @@ export function ShiftHandoff() {
   const service = serviceActions[handoff.service.disposition];
   const credit = creditActions[handoff.credit.disposition];
 
-  function download() {
-    const note = [
-      "SIMULATION ONLY — Ada’s billing case · CorpOS shift handoff v1",
-      `Saved isolated trial: ${trialLabels[trial]}`,
-      `Review: ${review} (${handoff.votes} eligible vote${handoff.votes === 1 ? "" : "s"})`,
-      `Adapter: ${adapter}`,
-      `Illustrative service evidence: ${input.label}`,
-      `Service: ${handoff.service.owner} — ${service}`,
-      `Illustrative credit evidence: ${paymentLabels[payment]}`,
-      `Credit: ${handoff.credit.owner} — ${credit}`,
-      "Do not retry the restart or issue another refund on this evidence.",
-      "This note does not authorize a change, resolve an incident, or assert what caused any change in health.",
-      "",
-    ].join("\n");
-    const url = URL.createObjectURL(new Blob([note], { type: "text/plain" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "corpos-simulated-shift-note.txt";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
+  const [show, setShow] = useState(false);
   return (
     <section id="shift-handoff" class="case-block" aria-labelledby="shift-handoff-title">
       <p class="case-kicker">Shift change · Simulation only</p>
@@ -166,9 +145,29 @@ export function ShiftHandoff() {
       <p>
         <strong>Do not retry the restart or issue another refund on this evidence.</strong>
       </p>
-      <button type="button" class="case-vote" onClick={download}>
-        Download shift note
+      <button type="button" class="case-vote" aria-expanded={show} onClick={() => setShow(!show)}>
+        {show ? "Close shift briefing" : "Brief the incoming team"}
       </button>
+      {show && (
+        <div class="case-reading" role="status" data-shift-brief="">
+          <h3>Simulation · {trialLabels[trial]}</h3>
+          <p>
+            {review}. {adapter}.
+          </p>
+          <p>
+            {handoff.service.owner} — {service}.
+          </p>
+          <p>
+            {handoff.credit.owner} — {credit}.
+          </p>
+          <p>
+            {payment === "posted-confirmed"
+              ? "Tell Ada that her bank confirmed the credit."
+              : "Tell Ada the refund was recorded and its arrival is still being checked."}
+          </p>
+          <p>Do not retry the restart or issue another refund on this evidence.</p>
+        </div>
+      )}
       <details>
         <summary>Compare with the current incident ticket</summary>
         <p>

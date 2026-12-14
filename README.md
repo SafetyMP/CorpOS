@@ -6,7 +6,7 @@
 
 ## Demo
 
-Choose how to count votes. Change who’s on duty or let a manager block the restart. Across 288 example requests, trusting the original staff list allows 60 restarts without enough votes. Pausing every request causes 36 needless delays. Open [Technical details](https://safetymp.github.io/CorpOS/#rollout?view=evidence) to see which votes counted and how the agents passed the work along. Download a decision brief and [test a proposed policy](docs/guides/approval-replay.md) against the same cases.
+Choose how to count votes. Change who’s on duty or let a manager block the restart. Across 288 example requests, trusting the original staff list allows 60 restarts without enough votes. Pausing every request causes 36 needless delays. Open [Technical details](https://safetymp.github.io/CorpOS/#rollout?view=evidence) to see which votes counted and how the agents passed the work along. Choose **Try one person twice**, then use **Technical check** to test a second voter without changing your decision. In **Brief the next shift**, decide what Support can tell Ada and what the next month of staffing would cost. [Explore the same cases](docs/guides/approval-replay.md).
 
 These counts describe a fixed test set. The browser runs locally with fictional identities, without a login, live payments or service changes.
 
