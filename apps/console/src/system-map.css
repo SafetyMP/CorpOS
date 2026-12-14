@@ -1,0 +1,147 @@
+.sys-map {
+  margin: 1.3rem 0;
+  padding: 1.1rem;
+  background: var(--canvas);
+  border-top: 3px solid var(--signal);
+  scroll-margin-block: 1rem;
+}
+.sys-head,
+.sys-path,
+.sys-evidence {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  justify-content: space-between;
+}
+.sys-head {
+  flex-wrap: wrap;
+}
+.sys-map h3,
+.sys-map h4 {
+  margin: 0;
+}
+.sys-map h4 {
+  font-size: 1.1rem;
+  margin-top: 0.45rem;
+}
+.sys-map .sys-evidence p {
+  margin: 0.55rem 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.sys-path {
+  margin: 0.85rem 0 1.2rem;
+}
+.sys-map select,
+.sys-map button,
+.sys-jump {
+  border: 1px solid #85878d;
+  font:
+    600 0.96rem/1.3 "Helvetica Neue",
+    Arial,
+    sans-serif;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.25rem;
+  min-height: 44px;
+  min-width: 0;
+  background: #28292e;
+  color: var(--text);
+}
+.sys-map select {
+  width: 100%;
+}
+.sys-map button,
+.sys-jump {
+  color: var(--signal);
+  cursor: pointer;
+}
+.sys-map button:disabled {
+  color: #a3a4a6;
+  cursor: default;
+}
+.sys-map button:hover:enabled,
+.sys-jump:hover {
+  border-color: var(--signal);
+}
+.sys-map select:focus-visible,
+.sys-map:focus-visible {
+  outline: 2px solid var(--signal);
+}
+.sys-evidence {
+  align-items: flex-start;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+.sys-evidence > div {
+  min-width: 0;
+}
+.sys-links {
+  flex: 0 0 31%;
+  padding-left: 1rem;
+  border-left: 1px solid var(--rule);
+}
+.rollout .sys-links a {
+  display: block;
+  width: fit-content;
+  white-space: normal;
+  padding: 0.2rem 0;
+  font-size: 0.88rem;
+}
+.sys-demo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin: 1rem 0;
+}
+.sys-demo label {
+  font-size: 0.9rem;
+}
+.sys-demo select {
+  margin-top: 0.3rem;
+}
+.sys-wide,
+.sys-demo output {
+  grid-column: 1/-1;
+}
+.sys-demo output {
+  display: block;
+  background: #26272d;
+  padding: 0.75rem;
+  font: 0.86rem/1.5 var(--mono);
+}
+.sys-demo output strong {
+  color: var(--amber);
+  display: block;
+}
+@media (max-width: 760px) {
+  .sys-map {
+    padding: 0.75rem;
+  }
+  .sys-evidence {
+    display: block;
+  }
+  .sys-links {
+    padding: 0.4rem 0 0;
+    border-left: none;
+    border-top: 1px solid var(--rule);
+  }
+  .rollout .sys-links a {
+    display: inline-block;
+    margin: 0 0.8rem 0 0;
+    max-width: 100%;
+  }
+  .sys-demo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sys-path {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .sys-path select {
+    grid-row: 1;
+    grid-column: 1/-1;
+  }
+  .sys-map select {
+    font-size: 0.89rem;
+  }
+}

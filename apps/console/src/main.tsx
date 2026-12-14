@@ -1,3 +1,4 @@
+import { Deliberation, TraceReview, type CompletedTask } from "./OperationsReview";
 import { render } from "preact";
 import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import { parseSelection, workspaceLink, type Selection } from "./case-selection";
@@ -26,6 +27,8 @@ type Exception = {
   tool: string;
   reason: string;
   riskLevel: number;
+  appealUsed: number;
+  ttlAt: string;
   agentId: string;
 };
 
@@ -57,7 +60,10 @@ type CompanyDay = {
 };
 
 type Governance = {
-  aibom: { schema?: string; policyBundleHash?: string; agents?: unknown[] };
+  aibom: { schema?: string; policyBundleHash?: string; agents?: unknown[]; tools?: string[] };
+  auditOk: boolean;
+  enforcement: string;
+  transparency: { id: string; kind: string; summary: string; createdAt: string }[];
   killed: boolean;
   asiControls: Record<string, string>;
   nistRmf: Record<string, string>;
@@ -101,7 +107,12 @@ function OpsConsole({ tab }: { tab: "ops" | "governor" }) {
   const [visibleCount, setVisibleCount] = useState(0);
   const [running, setRunning] = useState(false);
   const [notice, setNotice] = useState("");
-  const [dissent, setDissent] = useState("");
+  const [dissent, setDissent] = useState<Record<string, string>>({});
+  const [tasks, setTasks] = useState<CompletedTask[]>([]);
+  const [rejected, setRejected] = useState<Exception | null>(null);
+  const [reason, setReason] = useState("");
+  const [appealing, setAppealing] = useState(false);
+  const [provider, setProvider] = useState("");
   const [liveTimeline, setLiveTimeline] = useState<TimelineEvent[]>([]);
 
   const refresh = async () => {
@@ -109,6 +120,8 @@ function OpsConsole({ tab }: { tab: "ops" | "governor" }) {
     const e = await fetch("/api/exceptions").then((r) => r.json());
     const c = await fetch("/api/contracts").then((r) => r.json());
     const g = await fetch("/api/governance").then((r) => r.json());
+    const health = await fetch("/api/health").then((r) => r.json());
+    setProvider(health.provider);
     setFirm(f);
     setExceptions(e);
     setContracts(c);
@@ -129,7 +142,20 @@ function OpsConsole({ tab }: { tab: "ops" | "governor" }) {
           type?: string;
           payload?: TimelineEvent;
           kind?: string;
+          recent?: { type: string; payload?: unknown }[];
         };
+        const completed = (data.recent ?? [data]).flatMap((event) => {
+          const payload = event.payload as Partial<CompletedTask> | undefined;
+          return event.type === "task.finished" && payload?.ok && payload.taskId && payload.agentId
+            ? [{ taskId: payload.taskId, agentId: payload.agentId, ok: true }]
+            : [];
+        });
+        if (completed.length)
+          setTasks((previous) =>
+            Array.from(
+              new Map([...previous, ...completed].map((t) => [t.taskId, t])).values(),
+            ).slice(-20),
+          );
         if (data.type === "timeline" && data.payload) {
           setLiveTimeline((prev) => [...prev, data.payload as TimelineEvent]);
         } else if (data.kind && (data as unknown as TimelineEvent).summary) {
@@ -164,6 +190,7 @@ function OpsConsole({ tab }: { tab: "ops" | "governor" }) {
     setDay(null);
     setVisibleCount(0);
     setLiveTimeline([]);
+    setTasks([]);
     try {
       setNotice("");
       const result = await post<CompanyDay>("/api/company-day", { autoApproveException: false });
@@ -176,29 +203,54 @@ function OpsConsole({ tab }: { tab: "ops" | "governor" }) {
     }
   };
 
-  const decide = async (id: string, decision: "approved" | "rejected") => {
+  const decide = async (entry: Exception, decision: "approved" | "rejected") => {
     try {
-      const result = await post<{ quorumPending?: boolean; votes?: number; executed?: boolean }>(
-        `/api/exceptions/${id}/decide`,
-        {
-          decision,
-          dissentReason: decision === "rejected" ? dissent || "rejected by operator" : undefined,
-        },
-      );
+      const id = entry.id;
+      const result = await post<{
+        resumed?: boolean;
+        quorumPending?: boolean;
+        votes?: number;
+        executed?: boolean;
+      }>(`/api/exceptions/${id}/decide`, {
+        decision,
+        dissentReason: decision === "rejected" ? dissent[id] || "rejected by operator" : undefined,
+      });
       if (result.quorumPending) {
         setNotice(`Exception pending. Eligible approval votes recorded: ${result.votes ?? 0}.`);
+      } else if (!result.resumed) {
+        setNotice("No new decision was recorded. Check the current review queue.");
       } else if (decision === "approved" && result.executed === false) {
         setNotice("Approval recorded. The gateway blocked execution.");
       } else {
         setNotice("The decision was recorded. Check the queue for the latest state.");
       }
-      setDissent("");
+      if (decision === "rejected" && result.resumed && !entry.appealUsed) {
+        setRejected(entry);
+        setReason("");
+      }
+      setDissent((previous) => ({ ...previous, [id]: "" }));
       await refresh();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "The decision could not be submitted.");
     }
   };
 
+  const appeal = async () => {
+    if (!rejected || !reason.trim() || appealing) return;
+    setAppealing(true);
+    try {
+      await post("/api/exceptions/" + encodeURIComponent(rejected.id) + "/appeal", {
+        reason: reason.trim(),
+      });
+      setRejected(null);
+      setNotice("Appeal recorded. The request is pending review again.");
+      await refresh();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to submit appeal.");
+    } finally {
+      setAppealing(false);
+    }
+  };
   const toggleKill = async () => {
     const next = !firm?.killed;
     if (next && !window.confirm("Engage kill switch? All tool invokes will deny.")) return;
@@ -224,14 +276,20 @@ function OpsConsole({ tab }: { tab: "ops" | "governor" }) {
           </p>
           <h1>Autonomous company ops</h1>
           <p class="lede">
-            Authority, capital, exceptions, and earned autonomy — humans govern by exception.
+            {firm ? (
+              <>
+                Connected · {provider} · {gov?.enforcement} enforcement
+              </>
+            ) : (
+              "Company simulator · waiting for the local API"
+            )}
           </p>
         </div>
         <div class="actions">
-          <button type="button" disabled={running} onClick={() => void runDay()}>
+          <button type="button" disabled={running || !firm} onClick={() => void runDay()}>
             {running ? "Running…" : "Run company day"}
           </button>
-          <button type="button" class="ghost" onClick={() => void toggleKill()}>
+          <button type="button" class="ghost" disabled={!firm} onClick={() => void toggleKill()}>
             {firm?.killed ? "Release kill" : "Kill switch"}
           </button>
           <button
@@ -246,7 +304,56 @@ function OpsConsole({ tab }: { tab: "ops" | "governor" }) {
         </div>
       </header>
 
+      <div class="op-nav">
+        <button
+          type="button"
+          class="ghost"
+          onClick={() => void refresh().catch(() => setNotice("Could not refresh the simulator."))}
+        >
+          Refresh records
+        </button>
+        {tab === "ops" && (
+          <button
+            type="button"
+            class="ghost"
+            onClick={() => {
+              const target = document.getElementById("op-traces");
+              target?.focus();
+              target?.scrollIntoView({ block: "start" });
+            }}
+          >
+            Review traces
+          </button>
+        )}
+        <a href="#rollout?view=evidence" target="_blank" rel="noopener noreferrer">
+          Explore system capabilities ↗
+        </a>
+      </div>
       <p role="status">{notice}</p>
+      {rejected && (
+        <section class="op-wide">
+          <h2>Appeal the last rejection</h2>
+          <p>
+            {rejected.tool} · {rejected.id}. One appeal is available per rejected request. Reopening
+            sends it back for review. The original deadline still applies.
+          </p>
+          <label>
+            Reason for appeal
+            <input
+              disabled={appealing}
+              value={reason}
+              onInput={(e) => setReason(e.currentTarget.value)}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={appealing || !reason.trim()}
+            onClick={() => void appeal()}
+          >
+            Submit one-time appeal
+          </button>
+        </section>
+      )}
 
       {tab === "ops" ? (
         <main class="grid">
@@ -265,57 +372,71 @@ function OpsConsole({ tab }: { tab: "ops" | "governor" }) {
             <ul>
               {firm?.agents.map((a) => (
                 <li key={a.id}>
-                  <strong>{a.role}</strong> maxRisk={a.maxAutonomousRisk} (owner {a.owner})
+                  <strong>{a.role}</strong> · trust {a.trustScore} · risk limit{" "}
+                  {a.maxAutonomousRisk} · {a.owner}
                 </li>
               ))}
             </ul>
           </section>
           <section>
-            <h2>Exception queue</h2>
-            {exceptions.length === 0 ? (
-              <p class="muted">No pending exceptions</p>
-            ) : (
-              <ul>
-                {exceptions.map((e) => (
-                  <li key={e.id}>
-                    <div>
-                      L{e.riskLevel} {e.tool} — {e.reason}
-                      <span class="kind">agent {e.agentId}</span>
-                    </div>
-                    <div class="actions" style="margin-top:0.5rem">
-                      <button type="button" onClick={() => void decide(e.id, "approved")}>
-                        Approve
-                      </button>
-                      <button
-                        type="button"
-                        class="ghost"
-                        onClick={() => void decide(e.id, "rejected")}
-                      >
-                        Reject
-                      </button>
-                    </div>
-                    <label class="muted">
-                      Dissent reason
-                      <input
-                        value={dissent}
-                        onInput={(ev) => setDissent((ev.target as HTMLInputElement).value)}
-                        placeholder="Required narrative on reject"
-                      />
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-          <section>
             <h2>Contracts</h2>
             {contracts.length === 0 ? (
-              <p class="muted">No open contracts</p>
+              <p class="muted">{firm ? "No open contracts" : "Contracts unavailable"}</p>
             ) : (
               <ul>
                 {contracts.map((c) => (
                   <li key={c.id}>
                     <strong>{c.title}</strong> {c.state}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section class="op-wide op-queue">
+            <h2>Exception queue</h2>
+            <p class="muted">
+              Each bearer represents one operator. Repeated votes cannot complete a two-owner
+              approval.
+            </p>
+            {exceptions.length === 0 ? (
+              <p class="muted">{firm ? "No pending exceptions" : "Queue unavailable"}</p>
+            ) : (
+              <ul>
+                {exceptions.map((e) => (
+                  <li key={e.id} data-review-tool={e.tool}>
+                    <div>
+                      <strong>
+                        L{e.riskLevel} · {e.tool}
+                      </strong>{" "}
+                      · {e.agentId}
+                      <br />
+                      {e.reason}
+                    </div>
+                    <small>
+                      Review by {new Date(e.ttlAt).toLocaleString()}
+                      {e.appealUsed ? " · Appeal used" : ""}
+                    </small>
+                    <Deliberation id={e.id} />
+                    <label class="muted">
+                      Dissent reason
+                      <input
+                        value={dissent[e.id] ?? ""}
+                        onInput={(ev) => setDissent({ ...dissent, [e.id]: ev.currentTarget.value })}
+                        placeholder="Optional reason for rejecting"
+                      />
+                    </label>
+                    <div class="actions" style="margin-top:0.5rem">
+                      <button type="button" onClick={() => void decide(e, "approved")}>
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        class="ghost"
+                        onClick={() => void decide(e, "rejected")}
+                      >
+                        Reject
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -364,6 +485,7 @@ function OpsConsole({ tab }: { tab: "ops" | "governor" }) {
               </>
             )}
           </section>
+          <TraceReview key={tasks[0]?.taskId ?? "empty"} tasks={tasks} post={post} />
         </main>
       ) : (
         <main class="grid">
@@ -372,7 +494,11 @@ function OpsConsole({ tab }: { tab: "ops" | "governor" }) {
             <p>
               Audit head: <code>{firm?.auditHead ?? "—"}</code>
             </p>
-            <p>Kill switch: {firm?.killed || gov?.killed ? "ENGAGED" : "off"}</p>
+            <p>Kill switch: {!firm ? "unknown" : firm.killed || gov?.killed ? "ENGAGED" : "off"}</p>
+            <p>
+              Audit chain ·{" "}
+              {gov ? (gov.auditOk ? "verified locally" : "verification failed") : "unavailable"}
+            </p>
             <p class="muted">{gov?.note}</p>
           </section>
           <section>
@@ -380,7 +506,54 @@ function OpsConsole({ tab }: { tab: "ops" | "governor" }) {
             <p>
               Policy bundle: <code>{gov?.aibom?.policyBundleHash ?? "—"}</code>
             </p>
-            <p class="muted">Agents / tools / MCP servers inventoried in docs/aibom.json</p>
+            <p>
+              {gov?.aibom?.agents?.length ?? 0} agents · {gov?.aibom?.tools?.length ?? 0} tools
+            </p>
+            <details>
+              <summary>Registered tool inventory</summary>
+              <ul>
+                {gov?.aibom.tools?.map((tool) => (
+                  <li key={tool}>{tool}</li>
+                ))}
+              </ul>
+            </details>
+          </section>
+          <section>
+            <h2>Recorded decisions</h2>
+            {gov?.transparency.length ? (
+              gov.transparency
+                .slice()
+                .reverse()
+                .map((r) => (
+                  <p key={r.id}>
+                    {r.summary}
+                    <br />
+                    <small>{r.createdAt}</small>
+                  </p>
+                ))
+            ) : (
+              <p>No decisions recorded.</p>
+            )}
+          </section>
+          <section>
+            <h2>Recent spans</h2>
+            <p>In-memory telemetry. Collector delivery is unverified.</p>
+            <details>
+              <summary>Inspect {gov?.spans.length ?? 0} spans</summary>
+              <ul>
+                {gov?.spans.map((span, i) => (
+                  <li key={i}>
+                    {span.operation} · {span.name}
+                    {span.decisionId && (
+                      <>
+                        <br />
+                        <code>{span.decisionId}</code>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
           </section>
           <section>
             <h2>OWASP ASI controls</h2>

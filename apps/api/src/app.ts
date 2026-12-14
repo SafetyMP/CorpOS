@@ -316,29 +316,51 @@ export function buildApp(company: Company, mode: "simulation" | "live" = "simula
 
   app.get("/api/events", (c) =>
     streamSSE(c, async (stream) => {
-      await stream.writeSSE({
-        data: JSON.stringify({
-          type: "snapshot",
-          recent: recentFirmEvents(),
-          firm: {
-            agents: await company.db.select().from(agents),
-            exceptions: (await company.db.select().from(exceptions)).filter(
-              (e) => e.state === "pending",
-            ),
-          },
-        }),
-      });
-      const unsub = subscribeFirmEvents((event) => {
-        void stream.writeSSE({ data: JSON.stringify(event) });
-      });
-      // Keep stream open; client disconnect ends the handler when write fails.
+      // Hono absorbs writer errors. Tie both request abort and body cancellation
+      // to the stream lifetime, including disconnects during the initial snapshot.
+      const signal = c.req.raw.signal;
+      if (signal.aborted) return;
+      const disconnect = () => stream.abort();
+      signal.addEventListener("abort", disconnect, { once: true });
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let wake: (() => void) | undefined;
+      let unsubscribe: (() => void) | undefined;
+      const cleanup = () => {
+        clearTimeout(timer);
+        unsubscribe?.();
+        unsubscribe = undefined;
+        wake?.();
+        wake = undefined;
+      };
+      stream.onAbort(cleanup);
       try {
-        while (true) {
+        await stream.writeSSE({
+          data: JSON.stringify({
+            type: "snapshot",
+            recent: recentFirmEvents(),
+            firm: {
+              agents: await company.db.select().from(agents),
+              exceptions: (await company.db.select().from(exceptions)).filter(
+                (e) => e.state === "pending",
+              ),
+            },
+          }),
+        });
+        if (stream.aborted) return;
+        unsubscribe = subscribeFirmEvents((event) => {
+          void stream.writeSSE({ data: JSON.stringify(event) });
+        });
+        while (!stream.aborted) {
           await stream.writeSSE({ data: JSON.stringify({ type: "heartbeat", at: Date.now() }) });
-          await stream.sleep(15_000);
+          if (stream.aborted) break;
+          await new Promise<void>((resolve) => {
+            wake = resolve;
+            timer = setTimeout(resolve, 15_000);
+          });
         }
       } finally {
-        unsub();
+        signal.removeEventListener("abort", disconnect);
+        cleanup();
       }
     }),
   );

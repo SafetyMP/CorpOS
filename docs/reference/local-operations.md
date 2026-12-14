@@ -4,6 +4,16 @@
 
 The [example environment](local.env.example) documents optional settings. Export values in the shell running the API. Keep credentials out of version control.
 
+## Exercise the connected console
+
+Follow the [disposable console setup](../../README.md#connected-console) to build with a local-only test token. The server prints the [operations URL](http://localhost:3000/#ops). Select **Run company day** there to populate this server. The command-line scenario uses its own in-memory database. The public Pages site runs the browser exercise only.
+
+- **Connected.** The header identifies the provider and enforcement mode. **Refresh records** reads the current queue, contracts, trust scores, spending and governance evidence. **Governor** shows the audit check, decision summaries, tool inventory and recent in-memory spans. Collector delivery is unverified.
+- **Protected operator actions.** **Review history** shows deliberation for the selected request. Approval and rejection use the server-bound identity. After rejecting, the same session can submit a reason to appeal the latest eligible rejection once. The original deadline still applies. Refreshing the page clears this local shortcut. The API remains authoritative. A single operator cannot supply two independent votes.
+- **Experimental trace comparison.** **Review traces** offers up to 20 recent successful tasks from the live event stream or its snapshot. Select a completed task and compare a candidate rule. This reads its stored steps and calculates changed effects without changing policy or calling the tools. It omits capital and execution checks. Paused tasks may have no saved trace. Use the queue to review those requests.
+
+The server uses `DASHBOARD_API_TOKEN` by default. The optional console variable `VITE_DASHBOARD_API_TOKEN` is embedded in the browser bundle at build time. Keep credentials out of public assets. For a disposable local check, install Playwright Chromium and run `node --import tsx scripts/check-operations.ts` from the root after building. It creates an in-memory company and a temporary loopback-only test client, checks refusal without authentication, then tests review, replay and appeal. It leaves live integrations off.
+
 ## Trace an exception
 
 For a concrete case, open [B009](https://safetymp.github.io/CorpOS/#rollout?view=evidence&case=B009). Alice and the Support account both resolve to Alice. The browser shows a pending result because only one distinct owner voted.

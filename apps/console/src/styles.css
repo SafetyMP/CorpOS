@@ -1389,3 +1389,108 @@ ul {
 .shift-note dd {
   margin: 0 0 0.5rem;
 }
+
+.shell {
+  --muted: #b1c1d2;
+  --accent: #72cbd2;
+  overflow-wrap: anywhere;
+  color-scheme: dark;
+}
+.shell .actions,
+.op-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.shell header {
+  margin-bottom: 1rem;
+}
+.shell .op-wide {
+  grid-column: 1/-1;
+}
+.shell section {
+  min-width: 0;
+}
+.shell summary {
+  cursor: pointer;
+  color: #7dd9db;
+  padding: 0.5rem 0;
+}
+.shell :is(select, input) {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  padding: 0.65rem;
+  border: 1px solid #8796aa;
+  background: var(--bg);
+  color: var(--ink);
+  margin: 0.35rem 0;
+}
+.shell label {
+  display: block;
+  margin-top: 0.55rem;
+}
+.shell button {
+  min-height: 42px;
+}
+.shell small {
+  color: var(--muted);
+}
+.shell .op-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.8rem;
+}
+.shell .op-compare select {
+  min-height: 42px;
+  margin-bottom: 0;
+}
+.shell :focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+.shell li + li {
+  margin-top: 0.6rem;
+}
+.shell button.ghost {
+  border-color: #657383;
+}
+@media (max-width: 800px) {
+  .shell header {
+    flex-direction: column;
+  }
+  .shell .op-compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shell .timeline li {
+    grid-template-columns: 1fr;
+  }
+}
+
+.shell .op-queue > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  padding: 0;
+  gap: 1rem;
+  list-style: none;
+}
+.shell .op-queue > ul > li {
+  background: var(--bg);
+  margin: 0;
+  padding: 0.9rem;
+}
+.shell .op-queue small {
+  display: block;
+  margin-top: 0.4rem;
+}
+.shell .op-wide {
+  line-height: 1.45;
+}
+.shell #op-traces {
+  scroll-margin-top: 1.5rem;
+}
+.shell .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+}
