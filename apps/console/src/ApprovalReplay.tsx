@@ -1,3 +1,4 @@
+import { ApprovalSource } from "./ApprovalSource";
 import { useState } from "preact/hooks";
 import {
   approvalRegression,
@@ -295,6 +296,7 @@ export function ApprovalReplay() {
           Choose another voter or remove the staffing change. Compare the three results above. Each
           is a simulation. Restarting the service cannot tell you whether Ada received her money.
         </p>
+        <ApprovalSource input={input} votes={r} />
       </details>
     </article>
   );

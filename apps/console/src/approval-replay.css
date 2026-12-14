@@ -313,3 +313,81 @@
 .comparison-tools .handoff-link:hover {
   text-decoration: underline;
 }
+
+.approval-source {
+  background: #1e2025;
+  color: #f6f6f4;
+  padding: 1rem;
+  margin: 1rem 0 0;
+  overflow-wrap: anywhere;
+  font:
+    0.94rem/1.5 "Helvetica Neue",
+    Arial,
+    sans-serif;
+}
+.approval-source > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.7rem;
+}
+.approval-source > code {
+  display: block;
+  color: #f6f6f4;
+  background: #131417;
+  padding: 0.5rem 0.75rem;
+  white-space: pre-wrap;
+  font:
+    0.875rem/1.45 ui-monospace,
+    monospace;
+}
+.approval-source > code span {
+  display: inline-block;
+  max-width: 100%;
+}
+.approval-source > code + code {
+  color: #ffc266;
+  padding-top: 0;
+}
+.rollout .approval-source a,
+.approval-lab .approval-source a {
+  color: #d0f86f;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  white-space: normal;
+  font-weight: 600;
+}
+.approval-source dl {
+  margin: 0.75rem 0 0;
+}
+.approval-source dl > div {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: 0.5rem;
+  border-top: 1px solid #43454d;
+  padding-top: 0.55rem;
+  margin-top: 0.55rem;
+}
+.approval-source dt {
+  font:
+    600 0.8rem/1.65 ui-monospace,
+    monospace;
+  color: #c4c6cc;
+  text-transform: uppercase;
+}
+.approval-source dd {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .approval-source {
+    padding: 0.75rem;
+  }
+  .approval-source > code {
+    font-size: 0.8rem;
+    padding-inline: 0.55rem;
+  }
+  .approval-source dl > div {
+    display: block;
+  }
+}
