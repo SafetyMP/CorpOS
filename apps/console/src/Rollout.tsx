@@ -382,8 +382,18 @@ export function Rollout({ view, caseId }: { view: string | null; caseId: string 
             </svg>
             CorpOS
           </strong>
-          <a href="#rollout?view=customer">Customer case</a>
-          <a href="#rollout?view=evidence">Technical details</a>
+          <a
+            href="#rollout?view=customer"
+            aria-current={detail === "customer" ? "location" : undefined}
+          >
+            Customer case
+          </a>
+          <a
+            href="#rollout?view=evidence"
+            aria-current={detail === "evidence" ? "location" : undefined}
+          >
+            Technical details
+          </a>
         </nav>
         <main>
           <div class="ro-heading">

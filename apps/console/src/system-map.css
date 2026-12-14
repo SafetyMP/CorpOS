@@ -56,16 +56,13 @@
   cursor: pointer;
 }
 .sys-map button:disabled {
+  opacity: 1;
   color: #a3a4a6;
   cursor: default;
 }
 .sys-map button:hover:enabled,
 .sys-jump:hover {
   border-color: var(--signal);
-}
-.sys-map select:focus-visible,
-.sys-map:focus-visible {
-  outline: 2px solid var(--signal);
 }
 .sys-evidence {
   align-items: flex-start;

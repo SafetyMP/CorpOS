@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { chromium, type Locator } from "playwright";
 import { preview } from "vite";
 import {
   sample,
@@ -12,6 +12,25 @@ import {
 import { approvalRegression } from "../packages/core/src/approval-replay.js";
 import { readHandoff } from "../packages/core/src/approval-handoff.js";
 import { checkRegression } from "./replay-approval.js";
+
+async function checkSelection(chosen: Locator, alternative: Locator) {
+  await alternative.hover();
+  const state = (button: Locator) =>
+    button.evaluate((node) => ({
+      pressed: node.getAttribute("aria-pressed"),
+      background: getComputedStyle(node).backgroundColor,
+      marker: getComputedStyle(node, "::before").content,
+      decoration: getComputedStyle(node).textDecorationLine,
+    }));
+  const active = await state(chosen);
+  const hover = await state(alternative);
+  assert.equal(active.pressed, "true");
+  assert.equal(hover.pressed, "false");
+  assert.notEqual(hover.background, active.background);
+  assert.notEqual(active.marker, "none");
+  assert.equal(hover.marker, "none");
+  assert.equal(hover.decoration, "underline");
+}
 
 const server = await preview({
   configFile: false,
@@ -53,6 +72,14 @@ try {
         .getByRole("button", { name: "Investigate and propose a restart" })
         .evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight),
     );
+    await checkSelection(
+      page.getByRole("button", { name: "Report B" }),
+      page.getByRole("button", { name: "Report A" }),
+    );
+    if (process.env.CORPOS_SCREENSHOT_DIR)
+      await page.screenshot({
+        path: process.env.CORPOS_SCREENSHOT_DIR + "/hover-" + width + ".png",
+      });
     await page.getByRole("button", { name: "Report A", exact: true }).click();
     assert.match(
       await page.locator("[data-report=A]").innerText(),
@@ -74,6 +101,10 @@ try {
     await traceNote.waitFor({ state: "detached" });
     await page.getByRole("button", { name: "Investigate and propose a restart" }).click();
     assert.match(await page.locator("[data-route=incident]").innerText(), /surge/);
+    await checkSelection(
+      page.getByRole("button", { name: "Investigate and propose a restart" }),
+      page.getByRole("button", { name: "Trace Ada’s credit only" }),
+    );
     assert.equal(
       await page
         .locator('a[href="https://github.com/SafetyMP/SafetyMP/blob/main/docs/lessons/corp.md"]')
@@ -185,6 +216,20 @@ try {
       assert.equal(await trial.getAttribute("data-trial"), "B018");
       const lab = p.getByRole("region", { name: "Saved task replay" });
       const changes = lab.getByRole("status");
+      assert.equal(
+        await p.getByRole("link", { name: "Technical details" }).getAttribute("aria-current"),
+        "location",
+      );
+      const selectedTask = lab.getByLabel("Saved task");
+      await selectedTask.focus();
+      await p.keyboard.press("Tab");
+      assert.ok(
+        await lab
+          .getByLabel("Candidate tool")
+          .evaluate(
+            (el) => document.activeElement === el && getComputedStyle(el).outlineWidth === "3px",
+          ),
+      );
       assert.match(
         await changes.innerText(),
         /1 of 2 decisions would change.*agent.handoff.*allow → deny/s,
@@ -372,6 +417,7 @@ try {
         /B018.*Approved but blocked.*Keep watching.*Trace the credit/s,
       );
       await button("Your credit arrived").click();
+      await checkSelection(button("Your credit arrived"), button("We’re tracing your credit"));
       assert.match(await p.locator(".ro-reaction").innerText(), /Hold that message/);
       await p.getByLabel("Credit report").selectOption("posted-confirmed");
       await p.getByLabel("Billing report").selectOption("errors");
@@ -386,6 +432,7 @@ try {
       const budget = p.locator(".case-result");
       assert.match(await budget.innerText(), /-\$180.*5 minutes/s);
       await button("10 minutes saved").click();
+      await checkSelection(button("10 minutes saved"), button("4 minutes saved"));
       await p.getByRole("radio", { name: "Fund a 30-day shadow pilot" }).check();
       assert.match(await p.locator("#pilot .case-reading").innerText(), /\$900/);
       assert.equal(await p.locator("a[download],input[type=file]").count(), 0);
