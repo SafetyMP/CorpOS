@@ -33,7 +33,15 @@ it("preserves comparison IDs and the stop on every paired vote history", () => {
   for (const policy of policies) {
     const { rows } = rollout(policy);
     const run =
-      policy === "current" ? undefined : sample(policy === "ticket" ? "Ticket owners" : "Hold all");
+      policy === "current"
+        ? undefined
+        : sample(
+            policy === "labels"
+              ? "Labels only"
+              : policy === "ticket"
+                ? "Ticket owners"
+                : "Hold all",
+          );
     rows.forEach((row, i) => {
       const original = run?.rows[i];
       if (original)

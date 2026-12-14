@@ -18,11 +18,14 @@ export type ShiftEvidence = {
 
 /** Read-only handoff for the billing exercise, not a source or execution verifier. */
 export function buildShiftHandoff(evidence: ShiftEvidence) {
-  const { runtime, service, payment } = evidence;
+  return { ...evidence.runtime, ...planFollowUp(evidence) };
+}
+
+// The receiving team can follow the payment and service even when no restart was proposed.
+export function planFollowUp({ service, payment }: Pick<ShiftEvidence, "service" | "payment">) {
   const current = service.scope === "current";
   const withinTarget = service.scope !== "missing" && service.result === "within-target";
   return {
-    ...runtime,
     service: {
       disposition: serviceFollowUp[current ? 1 : 0][withinTarget ? 1 : 0],
       owner: "Billing on-call",

@@ -69,7 +69,7 @@ const money = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
 });
 
-function Pilot({ selection, change }: CaseProps) {
+export function Pilot({ selection, change }: CaseProps) {
   const values = selection;
   const valid = assumptions.every((a) => {
     const value = Number(values[a.key]);

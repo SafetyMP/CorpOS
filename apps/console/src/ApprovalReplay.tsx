@@ -43,19 +43,10 @@ export const status: Record<Outcome, string> = {
   ran: "Simulated run",
 };
 
-function person(id: string | null | undefined) {
+export function person(id: string | null | undefined) {
   if (!id) return "Ineligible";
   const name = id.split("@")[0];
   return name[0].toUpperCase() + name.slice(1);
-}
-
-export function download(input: ApprovalInput) {
-  const data = JSON.stringify(approvalRegression(input), null, 2);
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
-  link.download = "corpos-approval.json";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 function advice(r: ReturnType<typeof replayApproval>) {
@@ -283,11 +274,15 @@ export function ApprovalReplay() {
                   ? "The two votes alone reproduce the split."
                   : "Keep the roster change and both votes to reproduce the split.") +
                 " The reduced example omits any execution stop."
-              : "All three methods agree on this history. Save it as a regression check."}
+              : "All three methods agree on this history. Change a vote and see if they still agree."}
           </p>
         </div>
-        <button type="button" class="case-vote" onClick={() => download(input)}>
-          Download regression
+        <button
+          type="button"
+          class="case-vote"
+          onClick={() => set(minimal?.input ?? { ...input, stop: !input.stop })}
+        >
+          {minimal ? "Try the smallest disagreement" : "Reverse the manager’s decision"}
         </button>
       </div>
       <details>
@@ -297,14 +292,9 @@ export function ApprovalReplay() {
           roster here. A ticket workflow that checks the same rules can agree throughout.
         </p>
         <p>
-          The browser models a synthetic request locally. After setup, run{" "}
-          <code>corepack npm run replay:approval -- corpos-approval.json</code> from the repository
-          with your download. The command checks the expected outcomes against an isolated simulator
-          and never contacts the billing service.
+          Choose another voter or remove the staffing change. Compare the three results above. Each
+          is a simulation. Restarting the service cannot tell you whether Ada received her money.
         </p>
-        <a href="https://github.com/SafetyMP/CorpOS/blob/main/docs/guides/approval-replay.md">
-          Replay protocol and limits
-        </a>
       </details>
     </article>
   );

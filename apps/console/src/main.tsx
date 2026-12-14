@@ -428,7 +428,12 @@ function App() {
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
   if (!route || route === "#rollout")
-    return <Rollout view={new URLSearchParams(hash.split("?")[1]).get("view")} />;
+    return (
+      <Rollout
+        caseId={new URLSearchParams(hash.split("?")[1]).get("case")}
+        view={new URLSearchParams(hash.split("?")[1]).get("view")}
+      />
+    );
   const consoleRoute = route === "#ops" || route === "#governor";
   return (
     <>

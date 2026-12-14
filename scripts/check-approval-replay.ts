@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { preview } from "vite";
-import { challengeCsv, compareApprovals } from "../packages/core/src/approval-comparison.js";
+import {
+  sample,
+  approvalHandoff,
+  serializeHandoff,
+} from "../packages/core/src/approval-handoff.js";
+import { approvalRegression } from "../packages/core/src/approval-replay.js";
 import { readHandoff } from "../packages/core/src/approval-handoff.js";
 import { checkRegression } from "./replay-approval.js";
 
@@ -21,9 +26,13 @@ try {
   assert.ok(address && typeof address === "object");
   const site = "http://127.0.0.1:" + address.port;
   for (const width of [1280, 390, 320]) {
-    const page = await browser.newPage({ viewport: { width, height: 880 } });
+    const page = await browser.newPage({
+      acceptDownloads: false,
+      viewport: { width, height: 880 },
+    });
     page.setDefaultTimeout(6500);
     const errors: string[] = [];
+    page.on("download", () => errors.push("Unexpected download"));
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("request", (r) => {
       const u = new URL(r.url());
@@ -31,18 +40,68 @@ try {
         errors.push(r.url());
     });
     await page.goto(site);
-    await page.getByRole("heading", { name: "Who can restart billing?" }).waitFor();
+    await page.getByRole("heading", { name: "One missing credit or a billing failure?" }).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (process.env.CORPOS_SCREENSHOT_DIR)
+      await page.screenshot({
+        path: process.env.CORPOS_SCREENSHOT_DIR + "/rollout-" + width + ".png",
+        fullPage: true,
+      });
+    assert.ok(
+      await page
+        .getByRole("button", { name: "Investigate and propose a restart" })
+        .evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight),
+    );
+    await page.getByRole("button", { name: "Report A", exact: true }).click();
+    assert.match(
+      await page.locator("[data-report=A]").innerText(),
+      /15:20\s+1\s+15:30\s+2\s+15:40\s+1/,
+    );
+    await page.getByRole("button", { name: "Trace Ada’s credit only" }).click();
+    assert.match(
+      await page.locator("[data-route=payments]").innerText(),
+      /No restart requested.*typical/s,
+    );
+    assert.equal(await page.locator("[data-rollout]").count(), 0);
+    await page.getByRole("link", { name: /Brief the next shift/ }).click();
+    const traceNote = page.locator('[data-brief="Credit trace"]');
+    await traceNote.waitFor();
+    assert.match(await traceNote.innerText(), /Report A.*No restart requested.*Trace the credit/s);
+    await page.getByRole("button", { name: "Report B" }).click();
+    assert.match(await traceNote.innerText(), /Report B.*18.*no one owns/s);
+    await page.getByRole("link", { name: /Return to billing reports/ }).click();
+    await traceNote.waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Investigate and propose a restart" }).click();
+    assert.match(await page.locator("[data-route=incident]").innerText(), /surge/);
+    assert.equal(
+      await page
+        .locator('a[href="https://github.com/SafetyMP/SafetyMP/blob/main/docs/lessons/corp.md"]')
+        .count(),
+      1,
+    );
+
+    await page.getByRole("button", { name: "Report A", exact: true }).click();
+    assert.match(await page.locator("[data-route=incident]").innerText(), /usual range/);
+    await page.getByRole("button", { name: "Report B", exact: true }).click();
     const result = page.locator("[data-rollout]");
     const total = page.locator("[data-rollout-total]");
     assert.match(await result.innerText(), /Restart billing.*Wait for approval/s);
+    assert.equal(await page.locator("[data-proposed]").getAttribute("data-proposed"), "ran");
+    assert.equal(await page.locator("[data-safeguard]").getAttribute("data-safeguard"), "pending");
+    if (width <= 390) {
+      const layout = await page
+        .locator(".ro-edit select")
+        .evaluateAll((controls) => controls.map((c) => c.getBoundingClientRect()));
+      assert.ok(layout[0].bottom <= layout[1].top && layout[1].bottom <= layout[2].top);
+      assert.ok(layout[1].width > width * 0.9);
+    }
     assert.match(
       await total.innerText(),
       /120 requests get approval too soon.*60 restarts without enough votes/s,
     );
     if (process.env.CORPOS_SCREENSHOT_DIR)
       await page.screenshot({
-        path: process.env.CORPOS_SCREENSHOT_DIR + "/rollout-" + width + ".png",
+        path: process.env.CORPOS_SCREENSHOT_DIR + "/timeline-" + width + ".png",
         fullPage: true,
       });
     await page.getByRole("button", { name: "Check who’s on duty", exact: true }).click();
@@ -54,19 +113,12 @@ try {
     await page.getByRole("button", { name: "Pause every restart", exact: true }).click();
     assert.match(await total.innerText(), /72 requests have enough votes.*36 needless delays/s);
     assert.equal(await result.getAttribute("data-rollout"), "pending");
-    const briefDownload = page.waitForEvent("download");
-    await page.getByRole("link", { name: /Download decision brief/ }).click();
-    const memo = await readFile(await (await briefDownload).path(), "utf8");
-    assert.match(
-      memo,
-      /Pause every restart.*B026.*Alice stays on duty, manager blocks the restart.*Approved but blocked.*72 requests have enough votes/s,
-    );
     const details = page.locator(".ro-detail");
-    assert.match(memo, /software agents.*Support still owes Ada/s);
+    assert.equal(await page.locator("a[download],input[type=file]").count(), 0);
     assert.equal(await page.locator('.rollout a[href^="#"]:not([href^="#rollout"])').count(), 0);
     await page.getByRole("link", { name: "Customer case" }).click();
     await details.getByRole("heading", { name: "What happened to Ada’s credit?" }).waitFor();
-    assert.match(await details.innerText(), /bank posted/);
+    assert.match(await details.innerText(), /B026.*Pause every restart.*Wait for approval/s);
     await page.getByRole("link", { name: "Technical details" }).click();
     await details.getByRole("heading", { name: "How the two votes were counted" }).waitFor();
     assert.match(await details.innerText(), /B026.*Pause every restart.*Approved but blocked/s);
@@ -88,12 +140,7 @@ try {
     await example.selectOption("B288");
     assert.match(await details.innerText(), /B288/);
     assert.ok(await page.getByRole("button", { name: "Next", exact: true }).isDisabled());
-    const results = page.waitForEvent("download");
-    await details.getByRole("link", { name: /Download all 288/ }).click();
-    assert.equal(
-      await readFile(await (await results).path(), "utf8"),
-      challengeCsv(() => "pending"),
-    );
+    assert.equal(await result.getAttribute("data-history"), "B288");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await details.getByRole("link", { name: /Return to shift timeline/ }).click();
     await details.waitFor({ state: "detached" });
@@ -102,7 +149,78 @@ try {
     assert.ok(await page.getByLabel("Manager blocks restart before the second vote").isChecked());
     await page.getByRole("link", { name: /Review the cases/ }).click();
     await example.waitFor();
-    assert.equal(await example.inputValue(), "B026");
+    assert.equal(await example.inputValue(), "B288");
+    await details.getByRole("link", { name: /Return to shift timeline/ }).click();
+    await details.waitFor({ state: "detached" });
+    const p = page;
+    {
+      const timeline = p.locator("[data-rollout]");
+      const link = (name: string | RegExp) => p.getByRole("link", { name });
+      const button = (name: string | RegExp) => p.getByRole("button", { name, exact: true });
+      await button("Try one person twice").click();
+      assert.equal(await timeline.getAttribute("data-history"), "B009");
+      assert.match(await p.locator(".ro-explain").innerText(), /One person voted twice/);
+      assert.match(await timeline.innerText(), /Restart billing.*Wait for approval/s);
+      await button("Check who’s on duty").click();
+      assert.equal(await timeline.getAttribute("data-rollout"), "pending");
+      await p.getByLabel("Second vote", { exact: true }).selectOption("bob@corpos.local");
+      assert.equal(await timeline.getAttribute("data-rollout"), "ran");
+      await p.getByLabel("Manager blocks restart before the second vote").check();
+      assert.equal(await timeline.getAttribute("data-rollout"), "stopped");
+      await p.getByLabel("Between votes").selectOption("withdraw");
+      assert.match(await p.locator(".ro-explain").innerText(), /Only 2 eligible/);
+      await link(/Review the cases/).click();
+      await p.getByLabel("Example request").selectOption("B018");
+      assert.equal(await timeline.getAttribute("data-history"), "B018");
+      await link(/Technical check/).click();
+      const trial = p.locator("[data-trial]");
+      await trial.waitFor();
+      assert.equal(await trial.getAttribute("data-trial"), "B018");
+      await p.getByLabel("Test manager decision").selectOption("clear");
+      assert.match(await trial.innerText(), /Trial B017.*CorpOS → Restart billing/s);
+      await p.getByLabel("Test second vote").selectOption("agent_support");
+      assert.match(
+        await trial.innerText(),
+        /Trial B009.*1 distinct eligible vote.*CorpOS → Wait for approval/s,
+      );
+      await button("Restore original votes").click();
+      assert.match(await trial.innerText(), /B018.*Approved but blocked/s);
+      await link(/Return to shift timeline/).click();
+      await trial.waitFor({ state: "detached" });
+      assert.equal(await timeline.getAttribute("data-history"), "B018");
+      await link(/Brief the next shift/).click();
+      await p.getByLabel("Billing report").selectOption("clear");
+      const brief = p.locator("[data-brief]");
+      assert.match(
+        await brief.innerText(),
+        /B018.*Approved but blocked.*Keep watching.*Trace the credit/s,
+      );
+      await button("Your credit arrived").click();
+      assert.match(await p.locator(".ro-reaction").innerText(), /Hold that message/);
+      await p.getByLabel("Credit report").selectOption("posted-confirmed");
+      await p.getByLabel("Billing report").selectOption("errors");
+      assert.match(
+        await brief.innerText(),
+        /Investigate the continuing payment failures.*Tell Ada her credit arrived/s,
+      );
+      assert.equal(await p.locator(".ro-reaction").count(), 0);
+      await button("Your credit arrived").click();
+      assert.match(await p.locator(".ro-reaction").innerText(), /Ready for Support/);
+      await p.getByText("Plan the next 30 days", { exact: true }).click();
+      const budget = p.locator(".case-result");
+      assert.match(await budget.innerText(), /-\$180.*5 minutes/s);
+      await button("10 minutes saved").click();
+      await p.getByRole("radio", { name: "Fund a 30-day shadow pilot" }).check();
+      assert.match(await p.locator("#pilot .case-reading").innerText(), /\$900/);
+      assert.equal(await p.locator("a[download],input[type=file]").count(), 0);
+
+      if (process.env.CORPOS_SCREENSHOT_DIR)
+        await page.screenshot({
+          path: process.env.CORPOS_SCREENSHOT_DIR + "/inline-" + width + ".png",
+          fullPage: true,
+        });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
     await page.goto(site + "/#approval");
     await page.getByRole("heading", { name: "Two votes. How many people?" }).waitFor();
     const brief = await page.locator('[data-case-opening="corp"]').innerText();
@@ -144,11 +262,18 @@ try {
       await roster.selectOption(change);
       await outcomes(["stopped", "stopped", "pending"]);
     }
-    const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Download regression" }).click();
+    await page.getByRole("button", { name: "Try the smallest disagreement" }).click();
+    await outcomes(["ran", "ran", "pending"]);
+    assert.equal(await page.getByLabel("Stop before execution").isChecked(), false);
     const packet = await checkRegression(
-      JSON.parse(await readFile(await (await download).path(), "utf8")),
+      approvalRegression({
+        first: "alice@corpos.local",
+        second: "agent_finance",
+        change: "replace",
+        stop: true,
+      }),
     );
+    await page.getByLabel("Stop before execution").check();
     assert.equal(packet.minimal?.input.change, "replace");
     assert.equal(packet.minimal?.input.stop, false);
     await page.getByLabel("First vote").selectOption("agent_finance");
@@ -161,23 +286,21 @@ try {
     await page.getByRole("link", { name: "Compare 288 histories" }).click();
     const summary = page.locator("[data-compare-summary]");
     assert.match(await summary.innerText(), /168 of 288 matched/);
-    const save = async (label: string) => {
-      const pending = page.waitForEvent("download");
-      await page.getByText(label, { exact: true }).click();
-      return readFile(await (await pending).path(), "utf8");
-    };
-    // Inspect each generated link and exercise the download itself on B018.
-    // This avoids Chromium's per-page burst limit during a rapid sequence.
-    const handoffLink = async () => {
-      const link = page.getByRole("link", { name: "Download handoff" });
-      const href = await link.getAttribute("href");
-      const prefix = "data:application/json;charset=utf-8,";
-      assert.ok(href && href.startsWith(prefix));
-      const report = readHandoff(decodeURIComponent(href.slice(prefix.length)));
-      assert.equal(await link.getAttribute("download"), "corpos-handoff-" + report.id + ".json");
+    const reportFor = async (run: Parameters<typeof sample>[0]) => {
+      const id = await page.getByRole("combobox", { name: "History" }).inputValue();
+      const row = sample(run).rows.find((row) => row.id === id);
+      assert.ok(row);
+      const report = approvalHandoff(id, row.observed, { example: run });
+      const text = await page.locator("[data-compare-example]").innerText();
+      assert.ok(text.includes(report.finding) && text.includes(report.nextStep));
+      assert.equal(
+        await page
+          .getByRole("link", { name: "Work case " + id + " on the timeline" })
+          .getAttribute("href"),
+        "#rollout?view=evidence&case=" + id,
+      );
       return report;
     };
-    assert.equal(await save("Download challenges"), challengeCsv());
     for (const [run, count] of [
       ["Ticket owners", 168],
       ["Labels only", 120],
@@ -187,10 +310,10 @@ try {
     ] as const) {
       await page.getByRole("button", { name: run }).click();
       assert.ok((await summary.innerText()).includes(count + " of 288 matched"));
-      const result = compareApprovals(await save("Download test CSV"));
+      const result = sample(run);
       assert.equal(result.counts.match, count);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-      const report = await handoffLink();
+      const report = await reportFor(run);
       assert.deepEqual(report.candidate, {
         source: "example",
         example: run,
@@ -204,10 +327,10 @@ try {
           assert.equal(await page.evaluate(() => document.activeElement?.id), "handoff-review");
         }
         assert.equal(report.id, "B018");
-        assert.deepEqual(readHandoff(await save("Download handoff")), report);
+        assert.deepEqual(readHandoff(serializeHandoff(report)), report);
         assert.equal(report.owner, "Platform engineer");
         assert.equal(report.result, "missedStop");
-        const item = await checkRegression(JSON.parse(await save("Download this regression")));
+        const item = await checkRegression(approvalRegression(report.input));
         assert.equal(item.full.expected.core, "stopped");
         assert.equal(item.full.input.stop, true);
       }
@@ -225,27 +348,34 @@ try {
         assert.equal(await selector.inputValue(), "B004");
         assert.match(await example.innerText(), /B004/);
         await selector.selectOption("B049");
-        const missing = await handoffLink();
+        const missing = await reportFor(run);
         assert.equal(missing.result, "missing");
         assert.equal(missing.id, "B049");
         await selector.selectOption("B001");
-        const matching = await handoffLink();
+        const matching = await reportFor(run);
         assert.equal(matching.result, "match");
         assert.equal(matching.id, "B001");
       }
     }
     await page.getByRole("link", { name: "Approval replay", exact: true }).click();
     await page.locator("#approval-title").waitFor();
+    await page.goto(site + "/#approval-check");
+    await page.getByRole("button", { name: "Ignore stop" }).click();
+    await page.getByRole("link", { name: "Work case B018 on the timeline" }).click();
+    await result.waitFor();
+    assert.equal(await result.getAttribute("data-history"), "B018");
     for (const route of ["approval", "case", "guide", "approval-check"]) {
       await page.goto(site + "/#" + route);
+      await page.getByRole("link", { name: "← Shift timeline", exact: true }).waitFor();
+      assert.equal(await page.locator("a[download],input[type=file]").count(), 0);
       await page.getByRole("link", { name: "← Shift timeline", exact: true }).click();
-      await result.waitFor();
+      await page.getByRole("button", { name: "Investigate and propose a restart" }).waitFor();
     }
     assert.deepEqual(errors, []);
     await page.close();
   }
   console.log(
-    "Approval replay, downloads, in-memory replay and navigation passed at 1280, 390 and 320 pixels.",
+    "Approval replay, inline decisions, in-memory replay and navigation passed at 1280, 390 and 320 pixels.",
   );
 } finally {
   await browser?.close();

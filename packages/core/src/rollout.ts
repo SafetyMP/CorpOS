@@ -1,12 +1,12 @@
 import { challenges } from "./approval-comparison.js";
 import { replayApproval, type ApprovalInput, type Outcome } from "./approval-replay.js";
 
-export const policies = ["ticket", "freeze", "current"] as const;
+export const policies = ["labels", "ticket", "freeze", "current"] as const;
 export type Policy = (typeof policies)[number];
 
 export function evaluatePolicy(input: ApprovalInput) {
-  const { ticket, core } = replayApproval(input);
-  return { ticket, freeze: "pending", current: core } satisfies Record<Policy, Outcome>;
+  const { labels, ticket, core } = replayApproval(input);
+  return { labels, ticket, freeze: "pending", current: core } satisfies Record<Policy, Outcome>;
 }
 
 // Distinguish approval disagreements from actions that would actually run.
